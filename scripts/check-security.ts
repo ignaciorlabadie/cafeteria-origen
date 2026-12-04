@@ -503,7 +503,10 @@ const CONTROLES: Control[] = [
       'No usar child_process.exec() con datos del usuario: usar spawn() con argumentos separados y shell: false.',
     tipo: 'ausente',
     archivos: ['src'],
-    patron: /\bexec\s*\(|shell\s*:\s*true/,
+    // `pglite.exec()` ejecuta SQL en WASM, no un proceso: se excluye por el
+    // punto que lo precede. Se siguen detectando `exec(`, `execFile(`,
+    // `execSync(`, `child_process.exec(` y `shell: true`.
+    patron: /child_process\.exec\s*\(|(?<!\.)\bexec(?:File|Sync)?\s*\(|shell\s*:\s*true/,
     critico: true,
   },
   {

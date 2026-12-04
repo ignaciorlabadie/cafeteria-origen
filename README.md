@@ -10,6 +10,9 @@ El proyecto **funciona**: la web anda, la API responde, los pedidos se calculan
 y los tests pasan. Sobre esa base hay **fallas de seguridad reales** (OWASP Top 10)
 que los alumnos tienen que encontrar, observar, explicar y corregir.
 
+> **TP final GraphQL:** estado de fases, orden de specs y próximo paso en
+> [`ROADMAP.md`](./ROADMAP.md). El contrato de trabajo está en [`AGENTS.md`](./AGENTS.md).
+
 ---
 
 ## 1. Levantar el proyecto
@@ -62,10 +65,17 @@ Hay **dos baterías**, y conviene entender la diferencia:
 | `npm run test:todo` | Las dos juntas | — | — |
 
 ```bash
-docker compose exec app npm test              # tests funcionales
+docker compose exec app npm test              # tests funcionales en el contenedor
 docker compose exec app npm run test:seguridad # batería de seguridad
 docker compose exec app npm run test:todo      # todo junto
+
+npm test                                       # sin Docker: Vitest + PGlite
+npm run typecheck                              # tsc --noEmit (strict, sin any)
 ```
+
+> `npm test` usa **PGlite** (PostgreSQL en WASM): levanta la base en memoria,
+> aplica `docker/initdb/01-esquema.sql` y no necesita Docker ni un PostgreSQL
+> local. Los E2E con Playwright sí usan la app real del compose.
 
 > **La batería funcional** describe el comportamiento del negocio. Debe quedar
 > **en verde antes de las correcciones y en verde después** (los helpers ya

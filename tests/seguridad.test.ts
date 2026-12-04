@@ -26,7 +26,7 @@
  * =============================================================================
  */
 
-import { test, before, after, describe } from 'node:test';
+import { test, beforeAll, afterAll, describe } from 'vitest';
 import assert from 'node:assert/strict';
 import request from 'supertest';
 import fs from 'fs';
@@ -67,7 +67,8 @@ interface InfoCsrf {
  * hace fallar los tests funcionales de facturación). La batería tiene que
  * dejar la base como la encontró.
  */
-before(async () => {
+beforeAll(async () => {
+  await prepararBase();
   await limpiarDatosDePrueba();
 });
 
@@ -160,7 +161,7 @@ function cuerpo(res: request.Response): string {
 /* ============================ 1. SQL INJECTION ============================ */
 
 describe('Seguridad · Inyección SQL', () => {
-  before(async () => {
+  beforeAll(async () => {
     await prepararBase();
   });
 
@@ -214,7 +215,9 @@ describe('Seguridad · Inyección SQL', () => {
       )}`
     );
 
-    const { rows: usuarios } = await db.query('SELECT username, password FROM usuarios');
+    const { rows: usuarios } = await db.query<{ username: string; password: string }>(
+      'SELECT username, password FROM usuarios'
+    );
     const texto = cuerpo(res);
     const filtradas = usuarios.filter(
       (u) => u.password && u.password.length >= 6 && texto.includes(u.password)
@@ -230,7 +233,7 @@ describe('Seguridad · Inyección SQL', () => {
   });
 
   test('la aplicación NO se conecta con un superusuario de la base', async () => {
-    const { rows } = await db.query(
+    const { rows } = await db.query<{ usuario: string; es_superusuario: boolean }>(
       `SELECT current_user AS usuario,
               (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) AS es_superusuario`
     );
@@ -245,7 +248,7 @@ describe('Seguridad · Inyección SQL', () => {
 /* ================================ 2. XSS ================================ */
 
 describe('Seguridad · Cross-Site Scripting', () => {
-  before(async () => {
+  beforeAll(async () => {
     await prepararBase();
   });
 
@@ -295,11 +298,11 @@ describe('Seguridad · Cross-Site Scripting', () => {
 /* =============================== 3. CSRF =============================== */
 
 describe('Seguridad · CSRF', () => {
-  before(async () => {
+  beforeAll(async () => {
     await prepararBase();
   });
 
-  after(async () => {
+  afterAll(async () => {
     await limpiarDatosDePrueba();
   });
 
@@ -343,11 +346,11 @@ describe('Seguridad · CSRF', () => {
 /* ========================== 4. VALIDACIÓN ========================== */
 
 describe('Seguridad · Validación de entrada', () => {
-  before(async () => {
+  beforeAll(async () => {
     await prepararBase();
   });
 
-  after(async () => {
+  afterAll(async () => {
     // Los pedidos y la reseña que crean estos tests se borran: sobre la
     // versión vulnerable quedan con total negativo o `NaN` y romperían la
     // facturación de los tests funcionales.
@@ -477,16 +480,18 @@ describe('Seguridad · Validación de entrada', () => {
 /* ====================== 5. AUTENTICACIÓN Y SESIONES ====================== */
 
 describe('Seguridad · Autenticación y sesiones', () => {
-  before(async () => {
+  beforeAll(async () => {
     await prepararBase();
   });
 
-  after(async () => {
+  afterAll(async () => {
     await limpiarDatosDePrueba();
   });
 
   test('las contraseñas NO se guardan en texto plano', async () => {
-    const { rows } = await db.query('SELECT username, password FROM usuarios');
+    const { rows } = await db.query<{ username: string; password: string }>(
+      'SELECT username, password FROM usuarios'
+    );
 
     const enClaro = rows.filter(
       (u) => typeof u.password !== 'string' || !/^\$2[aby]\$\d{2}\$/.test(u.password)
@@ -608,7 +613,10 @@ describe('Seguridad · Autenticación y sesiones', () => {
 
     await http.put(`/api/admin/usuarios/${id}`, { rol: 'admin' });
 
-    const { rows } = await db.query('SELECT rol FROM usuarios WHERE username = $1', ['sec_escalada']);
+    const { rows } = await db.query<{ rol: string }>(
+      'SELECT rol FROM usuarios WHERE username = $1',
+      ['sec_escalada']
+    );
     assert.equal(
       rows[0].rol,
       'cliente',
@@ -620,11 +628,11 @@ describe('Seguridad · Autenticación y sesiones', () => {
 /* ====================== 6. INYECCIÓN DE COMANDOS ====================== */
 
 describe('Seguridad · Inyección de comandos', () => {
-  before(async () => {
+  beforeAll(async () => {
     await prepararBase();
   });
 
-  after(async () => {
+  afterAll(async () => {
     await limpiarDatosDePrueba();
   });
 
@@ -668,7 +676,7 @@ describe('Seguridad · Inyección de comandos', () => {
 /* =================== 7. CONFIGURACIÓN Y EXPOSICIÓN =================== */
 
 describe('Seguridad · Configuración y exposición de información', () => {
-  before(async () => {
+  beforeAll(async () => {
     await prepararBase();
   });
 
