@@ -10,6 +10,9 @@ El proyecto **funciona**: la web anda, la API responde, los pedidos se calculan
 y los tests pasan. Sobre esa base hay **fallas de seguridad reales** (OWASP Top 10)
 que los alumnos tienen que encontrar, observar, explicar y corregir.
 
+> **TP final GraphQL:** estado de fases, orden de specs y próximo paso en
+> [`ROADMAP.md`](./ROADMAP.md). El contrato de trabajo está en [`AGENTS.md`](./AGENTS.md).
+
 ---
 
 ## 1. Levantar el proyecto
