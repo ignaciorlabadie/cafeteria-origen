@@ -24,11 +24,17 @@ function secretoDeSesion(): string {
   return randomBytes(32).toString('hex');
 }
 
+// `pglite` levanta PostgreSQL en WASM para que `npm test` no dependa de Docker.
+// El resto de los entornos usa el PostgreSQL real del compose.
+const driver: 'pg' | 'pglite' =
+  process.env.DB_DRIVER === 'pglite' || process.env.NODE_ENV === 'test' ? 'pglite' : 'pg';
+
 export default {
   port: Number(variable('PORT', '3000')),
   nodeEnv: process.env.NODE_ENV || 'development',
 
   db: {
+    driver,
     host: variable('DB_HOST', 'db'),
     port: Number(variable('DB_PORT', '5432')),
     database: variable('DB_NAME', 'origen'),
