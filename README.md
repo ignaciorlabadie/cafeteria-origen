@@ -62,10 +62,17 @@ Hay **dos baterías**, y conviene entender la diferencia:
 | `npm run test:todo` | Las dos juntas | — | — |
 
 ```bash
-docker compose exec app npm test              # tests funcionales
+docker compose exec app npm test              # tests funcionales en el contenedor
 docker compose exec app npm run test:seguridad # batería de seguridad
 docker compose exec app npm run test:todo      # todo junto
+
+npm test                                       # sin Docker: Vitest + PGlite
+npm run typecheck                              # tsc --noEmit (strict, sin any)
 ```
+
+> `npm test` usa **PGlite** (PostgreSQL en WASM): levanta la base en memoria,
+> aplica `docker/initdb/01-esquema.sql` y no necesita Docker ni un PostgreSQL
+> local. Los E2E con Playwright sí usan la app real del compose.
 
 > **La batería funcional** describe el comportamiento del negocio. Debe quedar
 > **en verde antes de las correcciones y en verde después** (los helpers ya

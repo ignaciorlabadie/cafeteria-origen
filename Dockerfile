@@ -10,22 +10,26 @@ LABEL org.opencontainers.image.title="Cafetería Origen" \
 WORKDIR /app
 
 # Dependencias primero (capa cacheable). Se instalan también las de desarrollo
-# porque `npm test` se ejecuta DENTRO del contenedor (npm test debe quedar en
-# verde tal como se pide en la consigna del parcial).
-COPY package.json tsconfig.json ./
-RUN npm install --no-audit --no-fund
+# porque la batería de tests puede ejecutarse dentro del contenedor.
+COPY package.json package-lock.json tsconfig.json ./
+RUN npm ci --no-audit --no-fund
 
 # Código de la aplicación (TypeScript: lo ejecuta tsx, sin paso de compilación)
 COPY src ./src
 COPY scripts ./scripts
 COPY tests ./tests
 
+# Configuración de Vitest y el DDL que PGlite aplica en los tests (sin Docker).
+COPY vitest.config.mts ./
+COPY docker/initdb ./docker/initdb
+
 # Archivos de infraestructura: el checklist de seguridad los revisa también
 # (configuración de Docker, mínimos privilegios en la base de datos).
 COPY docker-compose.yml Dockerfile ./
 
 # CFG-05: crear uploads con dueño node y ejecutar la app sin root.
-RUN mkdir -p /app/uploads && chown -R node:node /app/uploads
+# Vitest escribe un archivo temporal junto a su config: también debe poder.
+RUN mkdir -p /app/uploads && chown node:node /app /app/vitest.config.mts && chown -R node:node /app/uploads
 USER node
 
 EXPOSE 3000

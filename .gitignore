@@ -5,3 +5,9 @@ uploads/*
 !uploads/.gitkeep
 .DS_Store
 *.zip
+
+# Vitest / Playwright
+coverage/
+test-results/
+playwright-report/
+.playwright/
