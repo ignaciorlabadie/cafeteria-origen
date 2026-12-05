@@ -145,7 +145,6 @@ evidencia real a medida que las specs 001–021 pasan a verde.
 | Necesito… | Archivo |
 |---|---|
 | Saber cómo trabajar | `AGENTS.md` |
-| Ver el orden de commits | `PLAN-DE-COMMITS.md` |
 | Conocer los principios | `.specify/memory/constitution.md` |
 | Escribir una spec | `.specify/templates/spec-template.md` |
 | Ver la spec de una funcionalidad | `specs/NNN-nombre/spec.md` |

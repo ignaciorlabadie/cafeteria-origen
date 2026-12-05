@@ -15,8 +15,7 @@ aprueban en un PR **antes** de implementar. La plantilla común está en
 | 5 · Cierre | 022-documentacion | Borrador |
 
 Ninguna spec está aprobada todavía. Este conjunto se revisa completo antes de abrir la primera
-rama de implementación. El orden de commits y PRs está en
-[`PLAN-DE-COMMITS.md`](../PLAN-DE-COMMITS.md).
+rama de implementación.
 
 ## Reglas de trabajo
 
