@@ -14,7 +14,7 @@ lista blanca, usa un runner inyectable y devuelve solo un booleano.
 | `src/graphql/schema.graphql` | `ReporteOrigen`, `Facturacion`, `ProductoMasVendido`, `CantidadPorTipo`, `VentaPorVariedad`, `usuarios`, reportes y mutaciones admin |
 | `src/graphql/resolvers/query.ts` | `usuarios`, `reportePorOrigen` y los cinco reportes del panel |
 | `src/graphql/resolvers/mutation.ts` | `cambiarRol`, `probarConexion`, CRUD, `cambiarContrasena` |
-| `src/graphql/seguridad.ts` | `exigirRol` (se centraliza en 016) |
+| `src/graphql/seguridad.ts` | Usa `exigirRol` de 001 |
 | `src/services/reportes.service.ts` | `porOrigen(desde, hasta, mesaId)`; reutiliza las cinco funciones del panel |
 | `src/services/catalogo.service.ts` | Borrado lógico y validación de producto |
 | `src/services/usuarios.service.ts` | `cambiarRol`, `cambiarPassword` por id de sesión |

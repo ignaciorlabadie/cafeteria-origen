@@ -22,7 +22,8 @@ El tipo `Usuario` de GraphQL nunca expone `password` ni el hash.
 - **Dado** el usuario `valentina` con su contraseña sembrada.
 - **Cuando** ejecuta `login(usuario: "valentina", contrasena: "...")`.
 - **Entonces** devuelve `{ id, usuario, rol }`.
-- **Y** setea la cookie `sid` y la cookie `csrf` como en el TP4.
+- **Y** setea la cookie `sid` y la cookie `csrf` como en el TP4. La `csrf` solo la usa la subida de
+  imágenes; `/graphql` está exento del double-submit (001 CA-12).
 
 ### CA-2 — Cookie segura
 
@@ -37,7 +38,9 @@ El tipo `Usuario` de GraphQL nunca expone `password` ni el hash.
 - **Cuando** se ejecuta `login` en ambos casos.
 - **Entonces** los dos devuelven `UNAUTHENTICATED` con el **mismo** mensaje
   `Usuario o contraseña incorrectos.`
-- **Y** el tiempo de respuesta no distingue los casos (se compara el hash señuelo).
+- **Y** en ambos casos se ejecuta `bcrypt.compare` exactamente una vez (con el hash señuelo si el
+  usuario no existe), lo que iguala el tiempo de respuesta. Se verifica con un espía, no midiendo
+  tiempos, para que el test no sea inestable.
 
 ### CA-4 — Regeneración del sid
 
@@ -84,15 +87,18 @@ El tipo `Usuario` de GraphQL nunca expone `password` ni el hash.
 - **Cuando** se ejecuta.
 - **Entonces** devuelve `BAD_USER_INPUT` sin consultar la base.
 
-### CA-11 — E2E de la cookie de sesión
+### CA-11 — Cookie de sesión de punta a punta (integración HTTP)
 
-- **Dado** la app real levantada con Playwright en `NODE_ENV=test` y la base reiniciada y sembrada.
-- **Cuando** un usuario inicia sesión desde el navegador, navega a una pantalla protegida y luego
-  ejecuta `logout`.
+- **Dado** la app en `NODE_ENV=test` y un agente de Supertest que conserva cookies, con la base
+  reiniciada.
+- **Cuando** el agente ejecuta `login` por `POST /graphql`, luego `yo`, luego `logout` y otra vez
+  `yo`.
 - **Entonces** la cookie `sid` viaja de punta a punta, es `HttpOnly` y `SameSite=Lax` (sin `Secure`
   en test porque corre por HTTP) y `yo` devuelve el usuario mientras la sesión vive.
 - **Y** después de `logout`, `yo` devuelve `null` y la cookie quedó limpia.
 - **Y** el recorrido usa `/graphql`, no las rutas REST de `/api/auth/*`.
+- **Y** es el test de "la cookie de sesión de punta a punta" que el PDF ubica en el nivel de
+  integración HTTP (Vitest + Supertest).
 
 ## 3. Contrato SDL
 
@@ -161,7 +167,10 @@ const loginSchema = z.object({
 - La cookie `sid` nunca es legible por JS; la `csrf` sí, para el doble envío.
 - No exponer el hash ni siquiera en un campo de error.
 - El rate limit por intento se implementa en 012; acá solo se documenta el gancho.
-- El E2E de CA-11 usa la app real y `resetear` + `sembrar` en `beforeEach`; no usa `/api/auth/*`.
+- El test de CA-11 usa Supertest contra la app real y no usa `/api/auth/*`.
+- El login por `/graphql` ya no está en `RUTAS_EXENTAS` de `csrf.ts`; queda cubierto porque
+  `/graphql` completo está exento del double-submit (001) y protegido por `csrfPrevention`,
+  `SameSite` y `Origin`.
 
 ## 6. Autorización
 
@@ -178,7 +187,7 @@ Ver [`tasks.md`](./tasks.md). Resumen:
 1. Agregar `login`, `logout` y `Usuario` al SDL.
 2. Releer el usuario en el contexto y agregar `obtenerPorId`.
 3. Implementar login/logout con cookie y regeneración de `sid`.
-4. Tests de CA-1 a CA-10 y E2E de CA-11.
+4. Tests de CA-1 a CA-10 y test de integración HTTP de CA-11.
 
 ## 8. Fuera de alcance
 
@@ -192,4 +201,5 @@ Ver [`tasks.md`](./tasks.md). Resumen:
 - Credenciales inválidas devuelven `UNAUTHENTICATED` con mensaje genérico.
 - El contexto relee el usuario para que un cambio de rol tenga efecto sin volver a loguearse.
 - `logout` es idempotente.
-- El E2E de la cookie es requisito del PDF y complementa la prueba de integración de CA-2.
+- La cookie de punta a punta es requisito del PDF en el nivel de integración HTTP (Supertest), no
+  en E2E.

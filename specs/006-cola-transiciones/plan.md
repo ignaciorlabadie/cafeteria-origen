@@ -14,7 +14,7 @@ resolvers solo validan y delegan.
 | `src/graphql/resolvers/query.ts` | `pedidos` con `exigirRol` |
 | `src/graphql/resolvers/mesa.ts` | `pedidos` con `exigirRol` y `pedidosPorMesa` |
 | `src/graphql/resolvers/mutation.ts` | `cambiarEstadoPedido` |
-| `src/graphql/seguridad.ts` | `exigirRol` reutilizable (se amplía en 016) |
+| `src/graphql/seguridad.ts` | Usa `exigirRol` de 001 (016 agrega la matriz completa y GQL-06) |
 | `src/services/pedidos.service.ts` | `TRANSICIONES`, `cambiarEstado`, `listar` con filtros |
 | `tests/pedidos-transiciones.test.ts` | Unitarios de la máquina de estados |
 | `tests/graphql/pedidos-cola.test.ts` | Integración y matriz de roles |
@@ -33,15 +33,17 @@ El `CHECK` de estados se agrega en 004. Esta spec no migra datos, pero prueba el
 | Integración | `tests/graphql/pedidos-cola.test.ts` | CA-2, CA-3, CA-8, CA-10 |
 | Seguridad | `tests/graphql/pedidos-cola.test.ts` | CA-1, CA-3 |
 
-La concurrencia (CA-8) se prueba con dos `cambiarEstado` en paralelo sobre el mismo id y se
-verifica que una devuelva error y la fila quede en `EN_PREPARACION`.
+La carrera (CA-8) se prueba con dos llamadas a `cambiarEstado` que usan el mismo estado leído
+(`PENDIENTE`) como condición: la primera pasa a `EN_PREPARACION`, la segunda (a `CANCELADO`)
+encuentra `rowCount = 0` y devuelve `BAD_USER_INPUT`, y la fila queda en `EN_PREPARACION`. No se
+depende de paralelismo real, que PGlite no ofrece.
 
 ## Riesgos
 
 - `Mesa.pedidos` sin control de rol reabre la falla 30.
 - Un `UPDATE` sin `AND estado = $3` permite lost update.
 - Mapear el enum GraphQL al texto de la base requiere una tabla explícita, no `toLowerCase()`.
-- PGlite serializa las transacciones; el test de concurrencia debe seguir siendo válido allí.
+- PGlite usa una sola conexión: el test verifica el `UPDATE` condicional, no paralelismo real.
 
 ## Orden de commits
 

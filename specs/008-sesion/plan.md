@@ -15,7 +15,7 @@ delgados. El contexto relee el usuario de la base para reflejar cambios de rol.
 | `src/graphql/resolvers/mutation.ts` | `login`, `logout` |
 | `src/services/usuarios.service.ts` | `obtenerPorId` |
 | `tests/graphql/sesion.test.ts` | CA-1 a CA-10 |
-| `tests/e2e/sesion.spec.ts` | CA-11 (cookie de punta a punta) |
+| `tests/graphql/http/sesion.test.ts` | CA-11 (cookie de punta a punta, Supertest) |
 
 ## Cambios de esquema o datos
 
@@ -28,7 +28,9 @@ Ninguno. Se mantienen `usuarios` y la sesión en memoria.
 | Unitario | `tests/sesion-contexto.test.ts` | CA-6, CA-7, CA-8 |
 | Integración | `tests/graphql/sesion.test.ts` | CA-1 a CA-5, CA-9, CA-10 |
 | Seguridad | `tests/graphql/sesion.test.ts` | CA-2, CA-3, CA-4 |
-| E2E | `tests/e2e/sesion.spec.ts` | CA-11 (cookie de punta a punta) |
+| Integración HTTP | `tests/graphql/http/sesion.test.ts` | CA-11 (cookie de punta a punta) |
+
+CA-3 espía `bcrypt.compare` y verifica que se llama una vez en ambos casos; no mide tiempos.
 
 La expiración (CA-8) se prueba manipulando `Date.now` con `vi.setSystemTime` o llamando
 directamente a `obtenerSesion` con un reloj falso.
@@ -39,10 +41,10 @@ directamente a `obtenerSesion` con un reloj falso.
 - La cookie `Secure` no viaja por HTTP en test; se verifica la cabecera, no el envío.
 - Releer el usuario en el contexto puede devolver `null` si el usuario fue borrado; el resolver
   debe tolerarlo.
-- El E2E corre en `NODE_ENV=test` y por HTTP: verificar `HttpOnly` y `SameSite=Lax` en la cabecera,
-  pero no exigir `Secure` en test.
-- El E2E necesita `resetear` y `sembrar` en `beforeEach`; `playwright.config.ts` se crea en 001 y
-  los datos de `sembrar` en 004. Acá solo se consumen.
+- El test de CA-11 corre en `NODE_ENV=test` y por HTTP: verificar `HttpOnly` y `SameSite=Lax` en la
+  cabecera, pero no exigir `Secure` en test.
+- El login por `/graphql` ya no depende de `RUTAS_EXENTAS` de `csrf.ts`: `/graphql` completo está
+  exento del double-submit desde 001.
 
 ## Orden de commits
 

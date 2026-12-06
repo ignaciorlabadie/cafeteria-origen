@@ -9,8 +9,9 @@
 ## 1. Contexto
 
 El personal de barra necesita ver los pedidos en cola y avanzarlos de estado. Las consultas
-`pedidos(estado)` y `Mesa.pedidos(estado)` y la mutación `cambiarEstadoPedido` están reservadas a
-BARISTA, MOZO y ADMIN. Solo se permiten transiciones válidas:
+`pedidos(estado)` y `Mesa.pedidos(estado)` están reservadas a BARISTA, MOZO y ADMIN; la mutación
+`cambiarEstadoPedido`, a BARISTA y ADMIN (así lo marca el SDL de referencia del PDF). Solo se
+permiten transiciones válidas:
 
 ```text
 PENDIENTE → EN_PREPARACION → LISTO → ENTREGADO
@@ -26,8 +27,9 @@ Cualquier otra transición (incluido pasar al mismo estado) devuelve `BAD_USER_I
 - **Dado** el servidor con sesión anónima.
 - **Cuando** se consulta `pedidos` o se ejecuta `cambiarEstadoPedido`.
 - **Entonces** devuelve `UNAUTHENTICATED`.
-- **Y** con sesión de `cliente` devuelve `FORBIDDEN`.
-- **Y** con BARISTA, MOZO o ADMIN funciona.
+- **Y** con sesión de `cliente` devuelve `FORBIDDEN` en ambas operaciones.
+- **Y** `pedidos` funciona con BARISTA, MOZO o ADMIN.
+- **Y** `cambiarEstadoPedido` funciona con BARISTA o ADMIN, y con MOZO devuelve `FORBIDDEN`.
 
 ### CA-2 — Filtro por estado y mesa
 
@@ -75,10 +77,15 @@ Cualquier otra transición (incluido pasar al mismo estado) devuelve `BAD_USER_I
 
 ### CA-8 — Concurrencia
 
-- **Dado** dos peticiones que intentan avanzar el mismo pedido desde `PENDIENTE`.
-- **Cuando** se ejecutan a la vez.
-- **Entonces** solo una transición se aplica; la otra devuelve `BAD_USER_INPUT`.
+- **Dado** un pedido en `PENDIENTE` y dos llamadas a `pedidos.cambiarEstado` que leyeron el
+  pedido en `PENDIENTE` (una a `EN_PREPARACION` y otra a `CANCELADO`).
+- **Cuando** se aplican una después de la otra con el estado leído como condición.
+- **Entonces** solo la primera se aplica; la segunda encuentra `rowCount = 0` en el `UPDATE`
+  condicional y devuelve `BAD_USER_INPUT`.
 - **Y** no se pierde ninguna actualización (sin lost update).
+- **Nota:** PGlite usa una única conexión y no permite concurrencia real en el test; lo que se
+  verifica es la actualización condicional (`WHERE id = $2 AND estado = $3`), que es lo que evita la
+  carrera en PostgreSQL.
 
 ### CA-9 — Cancelar no borra
 
@@ -125,12 +132,14 @@ type Mutation {
 
 ### Resolvers
 
-- `Query.pedidos`: exige rol con el helper `exigirRol('barista', 'mozo', 'admin')`, valida filtros
-  y delega en `pedidos.listar`.
+- `Query.pedidos`: exige rol con el helper de 001
+  `exigirRol(contexto, 'BARISTA', 'MOZO', 'ADMIN')`, valida filtros y delega en `pedidos.listar`.
 - `Mesa.pedidos`: aplica el mismo control **en el campo**, no solo en la raíz; usa el loader
   `pedidosPorMesa` (010).
-- `Mutation.cambiarEstadoPedido`: exige rol, valida id y estado con Zod, llama a
-  `pedidos.cambiarEstado` y lanza `ErrorValidacion` si la transición no está permitida.
+- `Mutation.cambiarEstadoPedido`: `exigirRol(contexto, 'BARISTA', 'ADMIN')`, valida id y estado con
+  Zod, llama a `pedidos.cambiarEstado` y lanza `ErrorValidacion` si la transición no está
+  permitida. El rol se controla **antes** de buscar el pedido, para que un rol sin permiso reciba
+  `FORBIDDEN` exista o no el id (016 CA-5).
 
 ### Servicios
 
@@ -172,7 +181,7 @@ const filtroPedidosSchema = z.object({
 |---|---|---|---|---|---|
 | `pedidos` | ❌ | ❌ | ✅ | ✅ | ✅ |
 | `Mesa.pedidos` | ❌ | ❌ | ✅ | ✅ | ✅ |
-| `cambiarEstadoPedido` | ❌ | ❌ | ✅ | ✅ | ✅ |
+| `cambiarEstadoPedido` | ❌ | ❌ | ❌ | ✅ | ✅ |
 
 ## 7. Tareas
 
@@ -181,7 +190,7 @@ Ver [`tasks.md`](./tasks.md). Resumen:
 1. Agregar `pedidos`, `Mesa.pedidos` y `cambiarEstadoPedido` al SDL.
 2. Implementar la tabla de transiciones en el servicio.
 3. Implementar la actualización condicional y la matriz de roles.
-4. Tests de CA-1 a CA-10, incluida concurrencia.
+4. Tests de CA-1 a CA-10, incluido el `UPDATE` condicional que evita la carrera.
 
 ## 8. Fuera de alcance
 
@@ -192,8 +201,12 @@ Ver [`tasks.md`](./tasks.md). Resumen:
 
 ## 9. Decisiones y preguntas resueltas
 
-- `pedidos` y `cambiarEstadoPedido` permiten MOZO además de BARISTA y ADMIN porque el PDF dice
-  "personal".
+- `pedidos` permite BARISTA, MOZO y ADMIN, y `cambiarEstadoPedido` solo BARISTA y ADMIN, tal como
+  marcan los comentarios del SDL de referencia del PDF. El texto de la funcionalidad 6 dice
+  "personal", pero prevalece la regla específica del SDL (el mismo criterio que se usa para
+  `producto(id)`).
+- Con la paginación de 014, `pedidos` sin `limit` devuelve como máximo 20. "Sin filtro devuelve
+  todos" (CA-2) vale dentro de ese tope; la barra (020) pide `limit: 50`.
 - `CANCELADO` solo desde `PENDIENTE`; desde `EN_PREPARACION` o `LISTO` no se cancela.
 - El orden de la cola es por antigüedad ascendente.
 - El estado legacy `abierto` se migra a `PENDIENTE` en 004 y se vuelve a probar acá.

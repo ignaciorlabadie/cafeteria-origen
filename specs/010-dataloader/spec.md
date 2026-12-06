@@ -18,7 +18,8 @@ request. El objetivo medible: **≤ 6 consultas** para 20 pedidos con ítems, pr
 
 ### CA-1 — Conteo acotado
 
-- **Dado** 20 pedidos sembrados, cada uno con 2 ítems y su mesa.
+- **Dado** 20 pedidos creados por el helper de test `crearPedidosDePrueba(20)` (el seed de
+  `sembrar` de 004 tiene pocos pedidos y no alcanza), cada uno con 2 ítems y su mesa.
 - **Cuando** se consulta `pedidos { id mesa { numero } items { cantidad producto { nombre } } }`.
 - **Entonces** se ejecutan **como máximo 6** consultas SQL en total, independientemente de la
   cantidad de pedidos o ítems.
@@ -67,15 +68,19 @@ request. El objetivo medible: **≤ 6 consultas** para 20 pedidos con ítems, pr
 - **Cuando** un test usa `reiniciarContador()`.
 - **Entonces** el contador vuelve a cero y el conteo de CA-1 es reproducible.
 
-### CA-9 — E2E con conteo de consultas
+### CA-9 — Conteo de consultas por HTTP (integración)
 
-- **Dado** la app real en `NODE_ENV=test` con PGlite, la base reiniciada y 20 pedidos sembrados.
-- **Cuando** el E2E carga la pantalla de la barra, que trae pedidos con ítems, productos y mesas.
+- **Dado** la app en `NODE_ENV=test` con PGlite, la base reiniciada y 20 pedidos creados con
+  `crearPedidosDePrueba(20)`.
+- **Cuando** un test de Supertest envía a `POST /graphql`, con sesión de BARISTA, la consulta de la
+  cola con pedidos, ítems, productos y mesas.
 - **Entonces** el test cuenta las consultas SQL con `contarConsultas()` y verifica que sean
   **como máximo 6**, igual que en CA-1, sin depender de la cantidad de pedidos.
-- **Y** el E2E levanta la app en el mismo proceso para poder leer el contador, o usa un hook
-  exclusivo de `NODE_ENV=test`; no expone el contador en producción.
-- **Y** `beforeEach` ejecuta `resetear` + `sembrar` y `reiniciarContador()`.
+- **Y** la app corre en el mismo proceso que el test, así que el contador se lee directamente; no
+  se expone por HTTP.
+- **Y** `beforeEach` ejecuta `reiniciarContador()` después del login, para no contar las consultas
+  de la sesión.
+- **Y** es el test de N+1 que el PDF ubica en el nivel de integración HTTP.
 
 ## 3. Contrato SDL
 
@@ -147,7 +152,7 @@ Ver [`tasks.md`](./tasks.md). Resumen:
 2. Conectarlos en el contexto y en los resolvers de relación.
 3. Escribir el test de conteo con 20 pedidos.
 4. Probar deduplicación, aislamiento y filtro por estado.
-5. Escribir el E2E de CA-9 con `resetear` + `sembrar` y `contarConsultas()`.
+5. Escribir el test de integración HTTP de CA-9 con `contarConsultas()`.
 
 ## 8. Fuera de alcance
 
@@ -161,5 +166,5 @@ Ver [`tasks.md`](./tasks.md). Resumen:
   y margen para el contexto o una consulta auxiliar.
 - Los loaders se crean siempre por request; nunca se guardan en el servidor.
 - Los loaders no reemplazan la autorización.
-- El E2E de CA-9 cuenta consultas en el mismo proceso o con un hook exclusivo de test; nunca expone
-  el contador en producción.
+- CA-9 cuenta consultas con Supertest en el mismo proceso; nunca expone el contador por HTTP.
+- El presupuesto de 6 consultas se mide con una consulta de `pedidos` (`limit` ≤ 50 por 014).

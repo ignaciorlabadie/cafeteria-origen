@@ -9,7 +9,7 @@
 
 - [ ] `CA-1: login válido devuelve el usuario y setea cookies`.
 - [ ] `CA-2: la cookie sid es HttpOnly, SameSite=Lax y Secure en producción`.
-- [ ] `CA-3: usuario inexistente y contraseña errónea dan el mismo error`.
+- [ ] `CA-3: usuario inexistente y contraseña errónea dan el mismo error y ambos ejecutan bcrypt.compare`.
 - [ ] `CA-4: login destruye la sesión previa y regenera el sid`.
 - [ ] `CA-5: logout borra la sesión y es idempotente`.
 - [ ] `CA-6: yo es null sin sesión y devuelve el usuario con sesión`.
@@ -17,7 +17,7 @@
 - [ ] `CA-8: una sesión vencida por inactividad o vida absoluta no vale`.
 - [ ] `CA-9: la respuesta nunca incluye password ni hash`.
 - [ ] `CA-10: usuario o contraseña vacíos devuelven BAD_USER_INPUT`.
-- [ ] `CA-11: E2E de cookie sid de punta a punta con login, yo y logout`.
+- [ ] `tests/graphql/http/sesion.test.ts`: `CA-11: la cookie sid viaja de punta a punta con login, yo y logout` (Supertest).
 
 ## Commit 3 — `feat: 008 sesion (verde)`
 
@@ -38,5 +38,4 @@
 - [ ] `npm run check:security`
 - [ ] `npm run typecheck`
 - [ ] `npm run codegen`
-- [ ] `npm run test:e2e` (CA-11)
 - [ ] `Co-Authored-By` en los commits del agente.

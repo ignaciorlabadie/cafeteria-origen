@@ -14,7 +14,7 @@
 - [ ] `CA-5: un admin no puede cambiar su propio rol`.
 - [ ] `CA-6: un usuario inexistente devuelve NOT_FOUND`.
 - [ ] `CA-7: reportePorOrigen agrupa y suma con rango inclusivo`.
-- [ ] `CA-8: fechas inválidas o invertidas devuelven BAD_USER_INPUT`.
+- [ ] `CA-8: fechas fuera de AAAA-MM-DD o invertidas devuelven BAD_USER_INPUT y hasta incluye el día completo`.
 - [ ] `CA-9: probarConexion solo acepta la lista blanca, no usa shell y elige el flag por plataforma sin ping real`.
 - [ ] `CA-10: no existe query de diagnóstico`.
 - [ ] `CA-11: CRUD de productos con borrado lógico y nombre duplicado`.
@@ -34,7 +34,7 @@
 
 ## Commit 4 — `refactor: 009 administracion` (opcional)
 
-- [ ] Unificar `exigirRol` con 006 y 016.
+- [ ] Extraer el mapeo de los reportes (`Numerico` → `Int`/`Float`) a un helper.
 
 ## Gate antes del PR
 

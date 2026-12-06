@@ -15,7 +15,7 @@
 - [ ] `CA-6: una mutación en la misma operación no devuelve datos viejos`.
 - [ ] `CA-7: un id inexistente devuelve null y no rompe el lote`.
 - [ ] `CA-8: reiniciarContador permite un conteo reproducible`.
-- [ ] `CA-9: E2E con 20 pedidos cuenta como máximo 6 consultas SQL`.
+- [ ] `tests/graphql/http/n+1.test.ts`: `CA-9: POST /graphql con 20 pedidos cuenta como máximo 6 consultas SQL` (Supertest).
 
 ## Commit 3 — `feat: 010 dataloader (verde)`
 
@@ -23,7 +23,8 @@
 - [ ] Crear los loaders en el contexto por request.
 - [ ] Conectar los resolvers de relación.
 - [ ] Ajustar el presupuesto si el contexto suma una consulta.
-- [ ] Agregar el E2E `tests/e2e/n+1.spec.ts` con `resetear` + `sembrar` y `contarConsultas()`.
+- [ ] Agregar el helper de test `crearPedidosDePrueba(20)` y el test de integración HTTP
+      `tests/graphql/http/n+1.test.ts` con `contarConsultas()`.
 - [ ] Poner en verde CA-1 a CA-9.
 
 ## Commit 4 — `refactor: 010 dataloader` (opcional)
@@ -37,5 +38,4 @@
 - [ ] `npm run check:security`
 - [ ] `npm run typecheck`
 - [ ] `npm run codegen`
-- [ ] `npm run test:e2e` (CA-9)
 - [ ] `Co-Authored-By` en los commits del agente.

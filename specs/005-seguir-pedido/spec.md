@@ -132,6 +132,13 @@ Un id inválido se convierte en `BAD_USER_INPUT` antes de consultar.
 
 - No exponer información de otros pedidos más allá de lo que el id permite: el contrato es
   público por diseño.
+- **Enumeración de ids:** los ids son enteros secuenciales, así que cualquiera puede recorrer
+  `pedido(id: 1..N)` y ver estado, ítems y total de todos los pedidos. El PDF lo acepta ("conocer
+  el id alcanza") y el pedido no expone datos personales. Se documenta en
+  `SEGURIDAD-GRAPHQL.md` y se anota como mejora para un proyecto real: ids no adivinables (UUID) o
+  un código de seguimiento.
+- `z.coerce.number()` acepta `"1e3"` como 1000: el id se valida antes con `/^[1-9]\d*$/` para
+  aceptar solo enteros positivos en decimal.
 - No usar el id en SQL concatenado.
 - No confundir `Producto.precio` (actual) con `ItemPedido.subtotal` (histórico).
 - Si un producto fue eliminado, el ítem histórico no debe romper la consulta: se documenta en 009

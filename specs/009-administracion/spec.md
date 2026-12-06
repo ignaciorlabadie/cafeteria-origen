@@ -71,10 +71,11 @@ el cambio de contraseña, que el esquema de referencia del PDF no incluye.
 
 ### CA-8 — Fechas inválidas
 
-- **Dado** `desde > hasta` o una fecha no ISO.
+- **Dado** `desde > hasta` o una fecha que no tiene el formato `AAAA-MM-DD`.
 - **Cuando** se consulta el reporte.
 - **Entonces** devuelve `BAD_USER_INPUT`.
 - **Y** sin fechas se reportan todos los pedidos.
+- **Y** `hasta: "2026-12-01"` incluye los pedidos de todo ese día (hasta las 23:59:59.999).
 
 ### CA-9 — Probar conexión
 
@@ -221,7 +222,7 @@ type Mutation {
 
 ### Resolvers
 
-- Todos usan `exigirRol('admin')` como primera línea.
+- Todos usan `exigirRol(contexto, 'ADMIN')` (helper de 001) como primera línea.
 - `Query.usuarios`: mapea y descarta `password`.
 - `Query.reportePorOrigen`: valida fechas y `mesaId` con Zod y delega en `reportes.porOrigen`.
 - `Query.facturacion`, `Query.masVendido`, `Query.cantidadVendida`, `Query.ticketPromedio` y
@@ -231,7 +232,9 @@ type Mutation {
   `Float`. `ticketPromedio` desenvuelve `{ promedio: Numerico }` y devuelve el número, porque el SDL
   lo declara escalar `Float!`.
 - `Mutation.cambiarRol`: valida que el id no sea el del usuario de la sesión y que el rol esté en
-  la lista blanca.
+  la lista blanca. El auto-cambio devuelve `BAD_USER_INPUT` (la entrada es inválida para ese
+  usuario) y no `FORBIDDEN` (el rol ADMIN sí alcanza para la operación): queda como decisión
+  registrada.
 - `Mutation.probarConexion`: recibe el host, lo valida contra `HOSTS_PERMITIDOS` y llama a un
   runner inyectable:
   ```ts
@@ -257,8 +260,8 @@ type Mutation {
     JOIN pedidos p ON p.id = pi.pedido_id
     JOIN productos pr ON pr.id = pi.producto_id
    WHERE pr.variedad IS NOT NULL
-     AND ($1::timestamptz IS NULL OR p.creado_en >= $1)
-     AND ($2::timestamptz IS NULL OR p.creado_en <= $2)
+     AND ($1::date IS NULL OR p.creado_en >= $1::date)
+     AND ($2::date IS NULL OR p.creado_en < $2::date + INTERVAL '1 day')
      AND ($3::int IS NULL OR p.mesa_id = $3)
    GROUP BY pr.variedad
    ORDER BY pr.variedad;
@@ -273,7 +276,9 @@ type Mutation {
 ### Validación con Zod
 
 - `host`: `z.string().trim().min(1).max(253).refine(h => HOSTS_PERMITIDOS.includes(h))`.
-- Fechas: `z.string().datetime()` opcional; se comparan antes de consultar.
+- Fechas: `z.string().date()` opcional (formato `AAAA-MM-DD`, que es lo que envía un
+  `<input type="date">`; `datetime()` rechazaría una fecha sola). Se comparan antes de consultar y
+  `hasta` es inclusivo por día completo (`< hasta + 1 día`).
 - `mesaId`: `z.number().int().positive().optional()`.
 - `variedad`: `z.string().refine(v => VARIEDADES_VALIDAS.includes(v))` en `ventasPorVariedad`.
 - Producto: nombre 2..80, `precioBase` y `precioPorGramo` enteros no negativos, `gramosCafe`

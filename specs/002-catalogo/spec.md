@@ -22,8 +22,10 @@ recalcula en el resolver: el servicio devuelve `precio` usando `calcularPrecio()
 
 - **Dado** la base sembrada con los 20 productos del TP4.
 - **Cuando** se consulta `productos` sin filtro.
-- **Entonces** devuelve 20 productos activos, cada uno con `id`, `tipo`, `nombre`, `precio` y
-  `variedad` cuando corresponde.
+- **Entonces** devuelve los 20 productos activos (9 expresos, 9 filtrados y 2 de pastelería), cada
+  uno con `id`, `tipo`, `nombre`, `precio` y `variedad` cuando corresponde.
+- **Y** el resolver mapea el tipo de la base (`espresso`, `filtrado`, `pasteleria`) al enum
+  `TipoProducto` (`EXPRESO`, `FILTRADO`, `PASTELERIA`).
 
 ### CA-2 — Filtro por tipo
 
@@ -153,6 +155,10 @@ type Query {
   como alias para no romper el REST transitorio.
 - SQL parametrizado para tipo, origen y texto; `precioMax` se filtra en JavaScript después de
   calcular el precio, sin duplicar la fórmula `gramos × precioPorGramo + precioBase`.
+- Como `precioMax` se filtra en JavaScript, la paginación que agrega 014 (`limit`/`offset`) se
+  aplica **en el servicio, después de filtrar por precio**, y no con `LIMIT/OFFSET` en el SQL del
+  catálogo. Si no, las páginas saldrían incompletas. El catálogo es chico (decenas de filas), así
+  que el costo es aceptable; se documenta en 014.
 - Escapar `%`, `_` y `\` en el patrón de texto.
 
 ### Validación con Zod

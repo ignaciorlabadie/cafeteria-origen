@@ -117,7 +117,8 @@ el front necesita para elegir una mesa.
   1 a 12, más al menos dos pedidos con ítems en estados distintos.
 - **Y** es idempotente: ejecutarla dos veces deja los mismos datos y no falla.
 - **Y** fuera de `NODE_ENV=test` no existe, como garantiza 001 CA-9.
-- **Y** los E2E de 008, 010 y 019–021 consumen estos datos para partir siempre del mismo estado.
+- **Y** los E2E de 019–021 consumen estos datos para partir siempre del mismo estado. El test de
+  N+1 de 010 no depende de este seed: genera sus propios 20 pedidos.
 
 ## 3. Contrato SDL
 
@@ -212,6 +213,8 @@ type Mutation {
 ### Datos de prueba (`Mutation.sembrar`)
 
 - 001 declara `sembrar` en `schema.test.graphql`; esta spec la implementa.
+- Como `schema.graphql` pasa a declarar `type Mutation` (con `crearPedido`), se quita del SDL de
+  test la declaración base con `_vacio` y queda solo `extend type Mutation { resetear sembrar }`.
 - Reutiliza `inicializarBase()` (usuarios con `SEED_*_PASSWORD`, catálogo y mesas 1 a 12) y luego
   reemplaza los pedidos de ejemplo por un conjunto fijo.
 - Antes de insertar, limpia `pedido_items` y `pedidos` para que sea idempotente.
@@ -275,5 +278,9 @@ Ver [`tasks.md`](./tasks.md). Resumen:
 - Los ítems repetidos se permiten y suman; no se agrupan silenciosamente.
 - La mesa se guarda por `mesa_id`; la columna texto queda solo por compatibilidad transitoria.
 - El total se calcula una vez y se persiste; no se recalcula al leer.
-- `Mutation.sembrar` se implementa acá y no en 019: 004 ya creó mesas y pedidos, y los E2E de 008 y
-  010 necesitan datos antes de la Fase 4. 001 solo deja el gancho.
+- `Mutation.sembrar` se implementa acá y no en 019: 004 es la primera spec que tiene mesas y
+  pedidos, y así los tests de integración de las specs siguientes pueden partir de datos conocidos.
+  001 solo deja el gancho.
+- CA-4: `"2"`, `1.5`, `null` o ausente los rechaza la validación de tipos de GraphQL (`Int!`)
+  antes de Zod; `0`, `-1` y `21` los rechaza Zod. En todos los casos el código es
+  `BAD_USER_INPUT`.

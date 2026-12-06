@@ -29,6 +29,8 @@
 - [ ] Implementar `db.transaccion(fn)`.
 - [ ] Implementar `pedidos.crear` y `listarMesas`.
 - [ ] Agregar el SDL y los resolvers.
+- [ ] En `schema.test.graphql`, quitar la declaración base `type Mutation { _vacio }` y dejar solo
+      `extend type Mutation { resetear sembrar }`.
 - [ ] Implementar `Mutation.sembrar` con usuarios, catálogo, mesas y pedidos de ejemplo.
 - [ ] Actualizar `codegen` y `typecheck`.
 - [ ] Poner en verde CA-1 a CA-14.

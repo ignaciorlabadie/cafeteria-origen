@@ -31,9 +31,10 @@ precio unitario del catálogo.
 
 ### CA-3 — Todo el catálogo
 
-- **Dado** los 20 productos.
-- **Cuando** se comparan los `precio` devueltos con `calcularPrecio()` aplicado a cada fila.
-- **Entonces** coinciden en los 20 casos, incluidos los filtrados y los inactivos excluidos.
+- **Dado** los 20 productos activos del catálogo sembrado.
+- **Cuando** se comparan los `precio` devueltos por `productos` con `calcularPrecio()` aplicado a
+  cada fila de la base.
+- **Entonces** coinciden en los 20 casos (expresos, cafés de tipo `FILTRADO` y pastelería).
 
 ### CA-4 — Sin recálculo en el resolver
 

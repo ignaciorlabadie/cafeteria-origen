@@ -53,7 +53,7 @@ La atomicidad (CA-8) se prueba forzando un producto inexistente después de uno 
 filas antes y después.
 
 `sembrar` (CA-14) se prueba dos veces seguidas sobre la misma base para verificar idempotencia. Los
-E2E de 008, 010 y 019–021 dependen de este seed; por eso se implementa acá y no en 019.
+E2E de 019–021 dependen de este seed. El test de N+1 de 010 genera sus propios 20 pedidos.
 
 ## Riesgos
 

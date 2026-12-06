@@ -9,7 +9,7 @@
 
 - [ ] `CA-1: un anónimo consulta un pedido por id`.
 - [ ] `CA-2: un pedido inexistente devuelve NOT_FOUND`.
-- [ ] `CA-3: un id no numérico, negativo o decimal devuelve BAD_USER_INPUT`.
+- [ ] `CA-3: un id no numérico, negativo, decimal o en notación 1e3 devuelve BAD_USER_INPUT`.
 - [ ] `CA-4: los ítems traen producto, cantidad y subtotal`.
 - [ ] `CA-5: un cambio de precio no altera el subtotal histórico`.
 - [ ] `CA-6: un pedido sin mesa devuelve mesa null`.
@@ -20,7 +20,7 @@
 
 - [ ] Agregar `ItemPedido` y `Pedido.items`.
 - [ ] Ajustar `obtenerConItems` para el precio histórico.
-- [ ] Implementar `pedido(id)`.
+- [ ] Implementar `pedido(id)` validando el id con `/^[1-9]\d*$/` antes de convertirlo.
 - [ ] Actualizar `codegen` y `typecheck`.
 - [ ] Poner en verde CA-1 a CA-8.
 
