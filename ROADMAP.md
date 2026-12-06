@@ -94,7 +94,9 @@ feature/001-esquema-base
 > 007 declara “Depende de: 001, 008”; el orden anterior era una dependencia hacia adelante.
 >
 > **Seed de E2E**: `Mutation.sembrar` se implementa en 004 (usuarios, catálogo, mesas y pedidos) y
-> lo consumen 008, 010 y los recorridos de 019–021. `playwright.config.ts` se crea en 001.
+> lo consumen los recorridos de 019–021. `playwright.config.ts` se crea en 019. La cookie de sesión
+> (008), el N+1 (010), CSRF (001), batching (015) y tamaño (018) se prueban con Supertest, que es
+> el nivel de integración HTTP que pide el PDF.
 
 ### Fase 3 — Seguridad GraphQL (fallas 25–32)
 
@@ -138,7 +140,7 @@ evidencia real a medida que las specs 001–021 pasan a verde.
 
 - `docker/initdb/01-esquema.sql` **no** tiene todavía `mesas` ni `pedidos.mesa_id`: ese cambio se hace en `feat: 004 crear pedido (verde)`, que es la primera spec que lo necesita. Si se resetea el volumen antes de esa spec, las mesas no existen; hoy ningún código las usa.
 - El parser de 100 KB, la introspección, la profundidad, el costo, el batching y el rate limit por intento se implementan en `011`–`018`, cada uno con su test rojo. No se adelantan en `001`.
-- Playwright está instalado. `playwright.config.ts` y `tests/e2e/helpers.ts` entran en `001` (el E2E de CSRF los necesita); `Mutation.sembrar` se completa en `004` y el resto de los E2E se reparte en `008`, `010`, `015`, `018` y `019`–`021`.
+- Playwright está instalado. `playwright.config.ts` y `tests/e2e/helpers.ts` entran en `019`, la primera spec con recorrido E2E; `Mutation.sembrar` se completa en `004`. Los E2E son los recorridos de `019`–`021`; CSRF, cookie, N+1, batching y tamaño van como integración HTTP (Supertest) en `001`, `008`, `010`, `015` y `018`.
 
 ## Dónde está cada cosa
 

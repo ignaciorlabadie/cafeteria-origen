@@ -16,9 +16,12 @@ de las rutas REST de negocio una vez que el front ya no las usa.
 | `src/routes/admin.routes.ts` | Solo imágenes |
 | `scripts/check-security.ts` | Apunta a GraphQL y a la subida |
 | `tests/e2e/cliente.spec.ts` | CA-10, con `resetear` + `sembrar` en `beforeEach` |
+| `playwright.config.ts` | Nuevo: `webServer`, `NODE_ENV=test`, `DB_DRIVER=pglite`, `SEED_*_PASSWORD` en `webServer.env` |
+| `tests/e2e/helpers.ts` | Nuevo: `reiniciarBase()` (`resetear` + `sembrar`) |
+| `tests/seguridad-graphql/tp4/**` | Batería de seguridad del TP4 migrada (CA-11) |
 
-`playwright.config.ts` (001) y `Mutation.sembrar` (004) ya existen: esta spec los consume, no los
-crea. `tests/e2e/helpers.ts` (001) concentra el `beforeEach`.
+`Mutation.sembrar` (004) ya existe: esta spec la consume. `playwright.config.ts` y
+`tests/e2e/helpers.ts` se crean acá, porque es la primera spec con un recorrido E2E.
 
 ## Cambios de esquema o datos
 
@@ -36,6 +39,7 @@ La columna texto `pedidos.mesa` se elimina al retirar el REST transitorio. La fu
 | Unitario | `tests/front-graphql.test.ts` | CA-1, CA-2, CA-5 |
 | Integración | `tests/front-errores.test.ts` | CA-3, CA-4, CA-7 |
 | Integración | `tests/graphql/rutas-retiradas.test.ts` | CA-6, CA-8, CA-9 |
+| Seguridad | `tests/seguridad-graphql/tp4/**` | CA-11 (fallas 1–24 del TP4) |
 | E2E | `tests/e2e/cliente.spec.ts` | CA-10 |
 
 Los tests del front pueden usar `jsdom` o MSW si ya está configurado; si no, se prueban las
@@ -50,8 +54,9 @@ para arrancar con datos conocidos.
 - El token CSRF debe leerse de la cookie para la subida.
 - `check-security.ts` no debe quedar buscando archivos eliminados.
 - Sin `<script type="module">`, el navegador no ejecuta `import` y el front queda en blanco.
-- Si `sembrar` no existe cuando corren los E2E, el `beforeEach` falla; por eso 004 la implementa y
-  001 crea el `playwright.config.ts`. Esta spec no debe volver a crearlos.
+- Si `sembrar` no existe cuando corren los E2E, el `beforeEach` falla; por eso 004 la implementa.
+- Retirar REST sin migrar antes la batería del TP4 deja en rojo `test:seguridad`: CA-11 va antes que
+  el retiro de rutas.
 - `DROP COLUMN pedidos.mesa` debe ir después de migrar el front y los tests, no antes.
 - Un test del TP4 solo se elimina si su comportamiento ya no existe; el resto se migra a
   `tests/graphql/**` o `tests/seguridad-graphql/**`.

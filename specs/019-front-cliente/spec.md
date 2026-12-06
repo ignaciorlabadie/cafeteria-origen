@@ -76,8 +76,18 @@ Esta spec también cierra la migración: retira las rutas REST de negocio y deja
   `/api/comentarios`, `/api/auth/*`, `/api/admin/*` salvo imágenes).
 - **Entonces** responde 404.
 - **Y** `check-security.ts` ya no apunta a rutas retiradas.
-- **Y** `npm test` y `npm run test:seguridad` siguen en verde con la batería migrada según la tabla
-  de “Migración de tests del TP4”, sin borrar tests sin justificar.
+- **Y** `npm test` y `npm run test:seguridad` siguen en verde con la batería migrada según las
+  tablas de “Migración de tests del TP4” y “Migración de la batería de seguridad del TP4”, sin
+  borrar tests sin justificar.
+
+### CA-11 — Batería de seguridad del TP4 migrada
+
+- **Dado** `tests/seguridad-graphql/tp4/**`.
+- **Cuando** se corre `npm run test:seguridad` después de retirar las rutas REST.
+- **Entonces** hay al menos un test por cada falla 1–24 que siga aplicando, contra `/graphql` o
+  contra la subida de imágenes, y todos pasan.
+- **Y** cada falla que ya no aplica (porque su ruta REST desapareció) tiene su baja justificada en
+  el PR.
 
 ### CA-9 — CSRF en la subida
 
@@ -148,8 +158,12 @@ export async function consultar(operacion, variables = {}) {
 - Renombrar la subida a `POST /api/admin/imagenes` y actualizar el panel.
 - Eliminar la columna transitoria `pedidos.mesa` (texto) una vez que ninguna consulta la usa; la
   fuente de verdad es `mesa_id`. Esto cierra lo que 004 dejó pendiente “hasta 019”.
-- Consumir `Mutation.resetear` y `Mutation.sembrar` (implementadas en 001 y 004) y el
-  `playwright.config.ts` de 001. Esta spec no los crea: solo los usa en el `beforeEach` de los E2E.
+- Crear la infraestructura E2E: `playwright.config.ts` en la raíz con `webServer`,
+  `NODE_ENV=test`, `DB_DRIVER=pglite` y las `SEED_*_PASSWORD` en `webServer.env` (nunca
+  contraseñas en el código), y `tests/e2e/helpers.ts` con `reiniciarBase()` (`resetear` +
+  `sembrar`). Es la primera spec con un recorrido E2E.
+- Consumir `Mutation.resetear` y `Mutation.sembrar` (implementadas en 001 y 004) en el
+  `beforeEach` de los E2E.
 - Actualizar `app.ts`, `check-security.ts`, los scripts de test y la documentación.
 
 ### Migración de tests del TP4
@@ -163,13 +177,46 @@ mapeo es:
 | `tests/pedidos.test.ts` | 004 (`crearPedido`), 005 (`pedido`), 006 (cola) | Migrar |
 | `tests/auth.test.ts` | 008 (`login`, `logout`, `yo`) | Migrar |
 | `tests/reportes.test.ts` | 009 (reportes del panel) y 021 (E2E) | Migrar |
-| `tests/seguridad.test.ts` | 011–018 (`tests/seguridad-graphql/**`) | Migrar |
+| `tests/seguridad.test.ts` | Batería del TP4 (fallas 1–24), ver la tabla siguiente | Migrar |
 | `tests/seguridad-login.test.ts` | 008 y 012 (mensajes genéricos y rate limit) | Migrar |
 | `tests/seguridad-fuerza-bruta.test.ts` | 012 (rate limit por intento) | Migrar |
 
 Solo se elimina un test si su comportamiento ya no existe (por ejemplo, una ruta REST retirada) y el
 PR lo justifica. Los tests de “el sitio se sirve” y `/api/salud` se conservan adaptados al front con
 `type="module"`.
+
+### Migración de la batería de seguridad del TP4 (fallas 1–24)
+
+La rúbrica le asigna 15 puntos a "Seguridad del TP4 mantenida (batería migrada en verde)". Las
+specs 011–018 cubren las fallas **nuevas** (25–32); la batería del TP4 se migra acá a
+`tests/seguridad-graphql/tp4/**`, que `npm run test:seguridad` ya incluye (001).
+
+**Dos numeraciones.** Las specs usan la numeración del PDF (fallas 1–24). El repo documenta las
+mismas fallas en `VULNERABILIDADES.md` como `VUL-01` a `VUL-28`, con otro orden. Cada test migrado
+nombra las dos (por ejemplo, `Falla 2 / VUL-02: productos(filtro) con payload SQLi no altera filas`)
+y la tabla las cruza por tema. Si al implementar algún cruce resulta incorrecto, se corrige la tabla
+en un commit `spec:` propio.
+
+| Tema | Fallas del PDF | `VULNERABILIDADES.md` | Qué se prueba contra `/graphql` | Spec de origen |
+|---|---|---|---|---|
+| Inyección SQL | 1–4 | VUL-01 a VUL-04 | Payloads en `login`, `filtro`, `pedidos(mesaId)` y `reportePorOrigen`/`ventasPorVariedad` | 002, 004, 008, 009 |
+| XSS | 5–7 (6: reseñas) | VUL-05 a VUL-08 | `errors[].message` no refleja la entrada; reseña con `<script>` se devuelve literal; el front y el panel pintan con `textContent` | 001, 007, 019, 021 |
+| CSRF | 8 | VUL-09 | `csrfPrevention`, `SameSite` y `Origin` en `/graphql`; double-submit en la subida | 001, 019 |
+| Validación de entrada | 9 (cantidades) | VUL-10, VUL-11 | `crearPedido` con 0, negativas, decimales y más de 20; reseña vacía o de más de 500 | 004, 007 |
+| Subida de archivos | — | VUL-12 | `POST /api/admin/imagenes` con extensión, MIME, magic number y tamaño inválidos | 019, 021 |
+| Contraseñas | — | VUL-13 | Hash bcrypt; `usuarios` y `yo` nunca devuelven hash | 008, 009 |
+| Fuerza bruta | 12 | VUL-14 | Límite por intento con alias y entre requests | 012 |
+| Cookie y sesión | — | VUL-15 a VUL-18 | `HttpOnly`, `SameSite`, `sid` aleatorio, expiración y logout que invalida | 008 |
+| Enumeración de usuarios | 17 | VUL-19 | Mismo mensaje y misma llamada a `bcrypt` | 008 |
+| Autorización | 18–19 | VUL-20, VUL-21, VUL-28 | Matriz de roles, auto-cambio de rol, `Mesa.pedidos` | 006, 009, 016 |
+| Inyección de comandos | 20 | VUL-22 | `probarConexion` con payloads de shell y host fuera de la lista | 009 |
+| Exposición de información | 21–22 | VUL-23, VUL-24 | Sin diagnóstico; sin stack ni SQL en `errors` | 001, 009 |
+| Cabeceras | — | VUL-25 | `helmet` y CSP siguen aplicándose a `/graphql` y al sitio | 019 |
+| Base de datos y credenciales | 24 | VUL-26, VUL-27 | `check:security` verifica usuario propio, contraseña y ausencia de credenciales por defecto | — |
+
+Los números del PDF que no aparecen en la tabla (10, 11, 13–16, 23) son de la consigna del TP4 y se
+ubican al contrastar con `tests/seguridad.test.ts`. Ninguna falla queda sin test ni sin baja
+justificada.
 
 ### Riesgos de seguridad
 
@@ -189,7 +236,9 @@ Ver [`tasks.md`](./tasks.md). Resumen:
 
 1. Crear `graphql.js`, cambiar `index.html` a `type="module"` y migrar `app.js`.
 2. Agregar esquemas Zod de respuesta.
-3. Usar `resetear` + `sembrar` (001/004) en el `beforeEach` de los E2E y migrar los tests del TP4.
+3. Crear `playwright.config.ts` y `tests/e2e/helpers.ts`, usar `resetear` + `sembrar` (001/004)
+   en el `beforeEach` de los E2E y migrar los tests funcionales del TP4.
+3b. Migrar la batería de seguridad del TP4 (fallas 1–24) a `tests/seguridad-graphql/tp4/**`.
 4. Retirar las rutas REST de negocio, renombrar la subida y eliminar `pedidos.mesa`.
 5. E2E del cliente.
 
@@ -205,8 +254,11 @@ Ver [`tasks.md`](./tasks.md). Resumen:
 - El retiro de REST se hace en esta spec, no antes, para no romper los tests del TP4.
 - El cliente usa `fetch` con `credentials: 'same-origin'` para la cookie de sesión.
 - `index.html` pasa a `<script type="module">`: sin eso, el `export` de `graphql.js` no funciona.
-- `sembrar` y `playwright.config.ts` ya existen (001 y 004). Esta spec solo los consume; si se
-  implementaran acá, 008 y 010 no podrían quedar en verde antes de la Fase 4.
+- `sembrar` ya existe (001 y 004). `playwright.config.ts` se crea acá porque los tests de cookie,
+  CSRF, N+1, batching y tamaño son de integración HTTP (Supertest) y no necesitan Playwright.
+- `graphql.js` no envía `X-CSRF-Token`: `/graphql` está exento del double-submit (001 CA-12) y
+  protegido por `csrfPrevention`, `SameSite` y `Origin`. El token solo lo envía la subida de
+  imágenes.
 - `pedidos.mesa` se elimina en esta spec; ya no hay REST transitorio que la use.
 - Los tests del TP4 se migran, no se borran: solo se elimina un test cuando el comportamiento
   desaparece (ruta REST retirada) y el PR lo justifica.

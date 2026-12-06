@@ -61,4 +61,4 @@ No valida la prosa ni la calidad de las mediciones: eso lo revisa el grupo en el
 ## Dependencias
 
 Esta spec se puede escribir ahora, pero su versión final se completa después de 021. El E2E en CI
-depende de `playwright.config.ts` (001) y del seed de `sembrar` (004).
+depende de `playwright.config.ts` (019) y del seed de `sembrar` (004).

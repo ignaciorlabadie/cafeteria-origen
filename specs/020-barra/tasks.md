@@ -7,8 +7,8 @@
 
 ## Commit 2 — `test: 020 barra (rojo)`
 
-- [ ] `CA-1: anónimo y cliente no ven la cola`.
-- [ ] `CA-2: una sola operación trae ambos estados`.
+- [ ] `CA-1: anónimo y cliente no ven la cola; mozo la ve sin botones de transición`.
+- [ ] `CA-2: una sola operación con limit 30 por estado trae ambos estados`.
 - [ ] `CA-3: las tarjetas muestran mesa, ítems y hora`.
 - [ ] `CA-4: solo se ofrecen transiciones válidas`.
 - [ ] `CA-5: el refresco cada 10 s no se solapa`.

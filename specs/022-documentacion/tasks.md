@@ -9,6 +9,12 @@
       `USO-DE-IA.md` y `docs/sesiones/` con la estructura y los placeholders; se completan en el
       Commit 3.
 
+## Tarea adelantada — antes de empezar 019
+
+- [ ] Medir con DevTools la pantalla de pedidos con el REST del TP4 (peticiones, bytes, commit y
+      captura de Network) y registrarlo en `REST-VS-GRAPHQL.md`. Después de 019 el REST ya no
+      existe.
+
 ## Commit 2 — `test: 022 documentacion (rojo)`
 
 - [ ] `tests/docs.test.ts`: `CA-1: SEGURIDAD-GRAPHQL.md tiene 8 reflexiones con las 4 secciones`.
@@ -22,7 +28,8 @@
 ## Commit 3 — `feat: 022 documentacion (verde)`
 
 - [ ] Completar `SEGURIDAD-GRAPHQL.md` con las fallas 25 a 32.
-- [ ] Medir la pantalla de pedidos con DevTools antes y después y escribir `REST-VS-GRAPHQL.md`.
+- [ ] Medir la pantalla de pedidos con GraphQL (la medición REST ya se tomó antes de 019) y
+      completar `REST-VS-GRAPHQL.md`.
 - [ ] Completar `USO-DE-IA.md` con al menos 5 entradas reales.
 - [ ] Exportar las tres sesiones y escribir `docs/sesiones/README.md`.
 - [ ] Actualizar el README con esquema final, un ejemplo por operación y el video.

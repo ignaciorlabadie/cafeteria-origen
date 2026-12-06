@@ -36,6 +36,9 @@ de las specs 001–021 y de los commits del repositorio.
   peticiones de la pantalla de pedidos **antes y después** de la migración.
 - **Y** las cantidades se midieron con las DevTools del navegador y se indica el procedimiento y la
   fecha de la medición.
+- **Y** la medición "antes" (REST) se tomó **antes de que 019 retire las rutas REST**, sobre el
+  commit indicado en el documento. Si se toma después, se hace sobre un checkout de ese commit, no
+  se reconstruye de memoria.
 - **Y** el documento distingue lo que se ganó, lo que se perdió y lo que quedó igual.
 
 ### CA-3 — Bitácora de uso de IA
@@ -126,6 +129,10 @@ stack traces, tokens ni datos de sesión (CA-1, CA-4 y CA-8).
 - Cada falla 25–32 se toma de su spec (011 a 018) y de su test con nombre `CA-n:`.
 - Las mediciones de DevTools se hacen sobre la pantalla de pedidos del cliente: una medición con el
   REST del TP4 y otra con GraphQL, en la misma máquina y con caché vacía.
+- **La medición REST se hace ahora, antes de empezar 019**, porque 019 retira las rutas REST y
+  migra el front. Se registran en `REST-VS-GRAPHQL.md` la cantidad de peticiones, los bytes
+  transferidos, el commit medido y una captura de la pestaña Network. Esta tarea no depende de
+  001–021 y es la única de 022 que se adelanta.
 - Las sesiones se exportan desde la herramienta elegida por el grupo; si el log es muy largo, se
   enlaza el share y se resume la decisión.
 - La bitácora de IA se completa durante el trabajo, no al final: cada error del agente se anota
@@ -134,7 +141,7 @@ stack traces, tokens ni datos de sesión (CA-1, CA-4 y CA-8).
 ### Riesgos
 
 - Escribir la documentación antes del código produce resultados inventados; por eso depende de
-  001–021.
+  001–021. La excepción es la medición REST, que tiene que hacerse antes de 019 o se pierde.
 - Un documento puede filtrar tokens o datos de sesión si se copia un log sin revisar.
 - Las mediciones de DevTools sin procedimiento no son reproducibles.
 - El README puede quedar desactualizado si el esquema cambia en 009, 014 o 019.

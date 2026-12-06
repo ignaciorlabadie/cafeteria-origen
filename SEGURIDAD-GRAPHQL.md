@@ -162,7 +162,7 @@ el trabajo y esquiva los límites pensados por operación.
 
 **Cómo se corrigió.**
 
-<!-- COMPLETAR: plugin de formateo y sanitización en producción. Referencia: spec 017. -->
+<!-- COMPLETAR: formatError (src/graphql/seguridad.ts) y, si existe, hideSchemaDetailsFromClientErrors en producción. Referencia: spec 017. -->
 
 **Qué test la cubre.**
 

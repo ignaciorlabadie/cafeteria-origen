@@ -19,15 +19,22 @@ estado y actualización cada 10 segundos.
 - **Dado** un usuario anónimo o CLIENTE.
 - **Cuando** abre `barra.html`.
 - **Entonces** la pantalla no muestra pedidos y redirige al login o muestra `FORBIDDEN`.
-- **Y** con BARISTA, MOZO o ADMIN funciona.
+- **Y** con BARISTA o ADMIN ve la cola y puede avanzar estados.
+- **Y** con MOZO ve la cola en modo lectura, sin botones de transición, porque
+  `cambiarEstadoPedido` es solo BARISTA y ADMIN (006). Si igual se intenta, el servidor devuelve
+  `FORBIDDEN`.
 
 ### CA-2 — Una sola consulta
 
 - **Dado** la pantalla cargada.
 - **Cuando** se refresca.
 - **Entonces** hace **una sola** operación con dos alias (`pendientes` y `enPreparacion`) que trae
-  ambos estados con sus ítems y su mesa.
+  ambos estados con sus ítems y su mesa, con `limit: 30` por estado.
 - **Y** no hace una consulta por pedido.
+- **Y** el costo de la operación (3962) está por debajo del máximo de 014 (5000), y su profundidad
+  (4) por debajo de 6.
+- **Y** si un estado devuelve exactamente 30 pedidos, la pantalla avisa "Puede haber más pedidos de
+  los que se muestran".
 
 ### CA-3 — Contenido
 
@@ -97,8 +104,8 @@ No cambia. Usa `pedidos`, `cambiarEstadoPedido` y los campos de `Pedido` de 005 
 
 ```graphql
 query ColaBarra {
-  pendientes: pedidos(estado: PENDIENTE) { ...PedidoCola }
-  enPreparacion: pedidos(estado: EN_PREPARACION) { ...PedidoCola }
+  pendientes: pedidos(estado: PENDIENTE, limit: 30) { ...PedidoCola }
+  enPreparacion: pedidos(estado: EN_PREPARACION, limit: 30) { ...PedidoCola }
 }
 fragment PedidoCola on Pedido {
   id
@@ -127,7 +134,9 @@ fragment PedidoCola on Pedido {
 
 ## 6. Autorización
 
-Igual que 006: BARISTA, MOZO y ADMIN. El front maneja `UNAUTHENTICATED` y `FORBIDDEN`.
+Igual que 006: ver la cola, BARISTA, MOZO y ADMIN; avanzar estados, solo BARISTA y ADMIN. El
+front oculta los botones según `yo.rol`, pero quien decide es el servidor. El front maneja
+`UNAUTHENTICATED` y `FORBIDDEN`.
 
 ## 7. Tareas
 
@@ -146,7 +155,9 @@ Ver [`tasks.md`](./tasks.md). Resumen:
 
 ## 9. Decisiones y preguntas resueltas
 
-- Una sola consulta con dos alias, como pide el PDF.
+- Una sola consulta con dos alias, como pide el PDF, con `limit: 30` por estado para respetar el
+  costo máximo de 014.
+- MOZO ve la cola pero no la avanza.
 - Polling cada 10 s, sin solapamiento.
 - Solo se ofrecen transiciones válidas.
 - `barra.html` usa `<script type="module">` para poder importar `graphql.js`.

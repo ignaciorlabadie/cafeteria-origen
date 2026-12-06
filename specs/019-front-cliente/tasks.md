@@ -4,6 +4,8 @@
 
 - [ ] Aprobar esta spec en un PR.
 - [ ] Confirmar que solo quedan salud e imágenes como REST.
+- [ ] Confirmar que la medición REST de `REST-VS-GRAPHQL.md` (tarea adelantada de 022) ya está
+      hecha: después de esta spec el REST deja de existir.
 
 ## Commit 2 — `test: 019 front cliente (rojo)`
 
@@ -17,19 +19,24 @@
 - [ ] `CA-8: las rutas REST retiradas responden 404`.
 - [ ] `CA-9: la subida lee el token CSRF de la cookie`.
 - [ ] `CA-10: el E2E arma y envía un pedido con resetear y sembrar en beforeEach`.
+- [ ] `CA-11: la batería de seguridad del TP4 (fallas 1–24) pasa contra /graphql y la subida`.
 
 ## Commit 3 — `feat: 019 front cliente (verde)`
 
-- [ ] Crear `graphql.js`.
+- [ ] Crear `graphql.js` (sin header CSRF: `/graphql` está exento del double-submit).
 - [ ] Cambiar `index.html` a `<script type="module">` e importar `consultar`.
 - [ ] Migrar `app.js` y agregar los esquemas Zod.
-- [ ] Usar `tests/e2e/helpers.ts` y el `beforeEach` con `resetear` + `sembrar` (001/004).
-- [ ] Migrar los tests del TP4 según la tabla de mapeo; justificar en el PR cualquier borrado.
+- [ ] Crear `playwright.config.ts` y `tests/e2e/helpers.ts` con el `beforeEach` de `resetear` +
+      `sembrar` (001/004).
+- [ ] Migrar los tests funcionales del TP4 según la tabla de mapeo; justificar en el PR cualquier
+      borrado.
+- [ ] Migrar la batería de seguridad del TP4 a `tests/seguridad-graphql/tp4/**` **antes** de retirar
+      las rutas REST.
 - [ ] Retirar las rutas REST de negocio.
 - [ ] Eliminar la columna `pedidos.mesa`.
 - [ ] Renombrar la subida a `/api/admin/imagenes`.
 - [ ] Actualizar `check-security.ts`.
-- [ ] Poner en verde CA-1 a CA-10.
+- [ ] Poner en verde CA-1 a CA-11.
 
 ## Gate antes del PR
 

@@ -50,10 +50,10 @@ escapar.
 |---|---|
 | Profundidad máxima | 6 |
 | Alias por operación | 10 |
-| Costo máximo por operación | 1000 |
-| Paginación | default 20, máximo 50 |
+| Costo máximo por operación | 5000 (las listas anidadas multiplican; ver 014) |
+| Paginación | default 20, máximo 50 (`productos`, `pedidos`, `Mesa.pedidos`, `resenas`, `usuarios`, `reportePorOrigen`) |
 | Body de `/graphql` | 100 KB (102 400 bytes) |
-| Fallos de login | 5 por IP + cuenta cada 15 minutos, contados por intento |
+| Fallos de login | 5 por cuenta y 20 por IP cada 15 minutos, contados por intento |
 | Sesión | 15 minutos de inactividad, 8 horas absolutas |
 | Imágenes | PNG/JPG/JPEG/WebP, 2 MB, magic number y nombre generado |
 
@@ -70,7 +70,8 @@ escapar.
 | `crearPedido` | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `crearResena` | ❌ | ✅ | ✅ | ✅ | ✅ |
 | `logout` | ✅ (idempotente) | ✅ | ✅ | ✅ | ✅ |
-| `pedidos`, `cambiarEstadoPedido` | ❌ | ❌ | ✅ | ✅ | ✅ |
+| `pedidos` | ❌ | ❌ | ✅ | ✅ | ✅ |
+| `cambiarEstadoPedido` | ❌ | ❌ | ❌ | ✅ | ✅ |
 | `usuarios`, `cambiarRol`, `reportePorOrigen`, los cinco reportes del panel y `probarConexion` | ❌ | ❌ | ❌ | ❌ | ✅ |
 | CRUD de productos y `cambiarContrasena` | ❌ | ❌ | ❌ | ❌ | ✅ |
 
@@ -99,38 +100,59 @@ solo expone `id`, `numero` y los pedidos que el rol pueda ver; `Mesa.pedidos` ex
   batería de seguridad está migrada. En 019 también se elimina la columna transitoria
   `pedidos.mesa`.
 - 008-sesion se implementa antes de 007-resenas porque `crearResena` exige sesión.
-- El formateo de errores y la sanitización de sugerencias se implementan como **plugin de Apollo
-  4** (`requestDidStart` → `willSendResponse`), no con la opción `formatError` de Apollo 3.
-- El rechazo de CSRF y el de batching por `allowBatchedHttpRequests` no producen un arreglo
-  `errors` por sí solos. CSRF queda documentado como HTTP 400 + mensaje de Apollo; batching usa un
-  middleware que devuelve `BAD_USER_INPUT`.
+- El formateo de errores usa la opción **`formatError(formattedError, error)` de Apollo Server 4**
+  (existe en la v4 y la pide el PDF), definida en `src/graphql/seguridad.ts`. Ahí se mapean los
+  códigos, se oculta el stack y, en producción, se sanitizan las sugerencias (017).
+- `exigirSesion` y `exigirRol` se crean en 001 (`src/graphql/seguridad.ts`) con la firma
+  `exigirRol(contexto, ...roles: Rol[])`, usando el enum `Rol` en mayúsculas. El contexto mapea el
+  rol de la base (`'admin'`, `'barista'`, …) al enum. 006, 007 y 009 lo usan; 016 agrega el test de
+  la matriz completa y GQL-06.
+- **CSRF en `/graphql`:** `verificarCsrf` del TP4 (double-submit) es global y exigiría
+  `X-CSRF-Token` a todo POST con sesión. Se **exceptúa `/graphql`** de ese middleware y la falla 8
+  queda cubierta, como dice el PDF, por `csrfPrevention` de Apollo + cookie `SameSite=Lax` + el
+  chequeo de `Origin`, que se conserva para `/graphql`. El double-submit sigue en la subida de
+  imágenes (`POST /api/admin/imagenes`).
+- El rechazo de CSRF de Apollo es HTTP 400 con texto en inglés, previo a GraphQL: no produce
+  `errors` ni `extensions.code` y se documenta como excepción. El batching usa un middleware que
+  devuelve `BAD_USER_INPUT`.
+- `cambiarEstadoPedido` es solo BARISTA y ADMIN, como dice el comentario del SDL del PDF. `pedidos`
+  sí incluye MOZO.
+- Las fallas que Apollo 4 ya previene por defecto (introspección en producción, batching apagado,
+  landing en producción) se fijan **explícitamente** en el código. Para "observarlas a mano", como
+  pide el PDF, cada spec de seguridad describe cómo reproducirlas en una rama local (forzando el
+  valor inseguro) antes de corregir.
 - `probarConexion` usa `spawn` con `shell: false` y un runner inyectable; el flag es `-n` en
   Windows y `-c` en Linux/macOS. Los tests no ejecutan un ping real.
 - `/_diagnostico` no se migra: 009 lo elimina por seguridad y 021 documenta la baja.
-- La infraestructura E2E (`playwright.config.ts` y `tests/e2e/helpers.ts`) se crea en 001 porque el
-  E2E de CSRF la necesita. `Mutation.sembrar` se implementa en 004, cuando ya existen mesas y
-  pedidos. Así 001, 008, 010, 015 y 018 pueden quedar en verde sin depender de 019.
+- `Mutation.resetear` y `Mutation.sembrar` se declaran en 001 y `sembrar` se completa en 004,
+  cuando ya existen mesas y pedidos. `playwright.config.ts` y `tests/e2e/helpers.ts` se crean en
+  019, que es la primera spec con un recorrido E2E.
+- La paginación del catálogo se aplica **después** de filtrar por `precioMax` (que se calcula con
+  `calcularPrecio()` en el servicio), para que las páginas sean correctas sin duplicar la fórmula en
+  SQL.
+- La migración de la batería de seguridad del TP4 (fallas 1–24) tiene dueño: 019, con el mapeo
+  falla por falla hacia `tests/seguridad-graphql/tp4/**`.
 
-## Cobertura E2E
+## Cobertura de integración HTTP y E2E
 
-El PDF exige E2E para la cookie de sesión, `csrfPrevention`, el límite de tamaño, el batching, el
-conteo de consultas del N+1 y al menos dos recorridos con `resetear` + `sembrar`. Se distribuye así:
+El PDF ubica la cookie de sesión, `csrfPrevention`, el límite de tamaño, el batching y el conteo de
+consultas del N+1 en el nivel **Integración HTTP (Vitest + Supertest contra `POST /graphql`)**. En
+E2E (Playwright) exige **al menos dos recorridos** con la API real y `resetear` + `sembrar` antes de
+cada test.
 
-| Requisito E2E | Spec | Archivo |
-|---|---|---|
-| CSRF de punta a punta | 001 | `tests/e2e/csrf.spec.ts` |
-| Cookie de sesión | 008 | `tests/e2e/sesion.spec.ts` |
-| Conteo de SQL del N+1 | 010 | `tests/e2e/n+1.spec.ts` |
-| Batching rechazado | 015 | `tests/e2e/batching.spec.ts` |
-| Límite de 100 KB | 018 | `tests/e2e/tamano.spec.ts` |
-| Recorrido del cliente | 019 | `tests/e2e/cliente.spec.ts` |
-| Recorrido de la barra | 020 | `tests/e2e/barra.spec.ts` |
-| Recorrido del admin | 021 | `tests/e2e/admin.spec.ts` |
+| Requisito | Nivel | Spec | Archivo |
+|---|---|---|---|
+| `csrfPrevention` de punta a punta | Integración HTTP | 001 | `tests/graphql/http/csrf.test.ts` |
+| Cookie de sesión de punta a punta | Integración HTTP | 008 | `tests/graphql/http/sesion.test.ts` |
+| Conteo de SQL del N+1 | Integración HTTP | 010 | `tests/graphql/http/n+1.test.ts` |
+| Batching rechazado | Integración HTTP | 015 | `tests/graphql/http/batching.test.ts` |
+| Límite de 100 KB | Integración HTTP | 018 | `tests/graphql/http/tamano.test.ts` |
+| Recorrido del cliente | E2E | 019 | `tests/e2e/cliente.spec.ts` |
+| Recorrido de la barra | E2E | 020 | `tests/e2e/barra.spec.ts` |
+| Recorrido del admin (extra) | E2E | 021 | `tests/e2e/admin.spec.ts` |
 
-Los E2E de 001, 008, 010, 015 y 018 usan `tests/e2e/helpers.ts` y `resetear`; `sembrar` se
-implementa en 004 y la usan 008, 010 y los tres recorridos del front. `playwright.config.ts` se crea
-en 001 con `webServer`, `NODE_ENV=test` y `DB_DRIVER=pglite`, porque el E2E de CSRF lo necesita
-antes de la Fase 4.
+Los tests de integración HTTP corren dentro de `npm test`, sin Docker y en el mismo proceso, así
+que pueden leer `contarConsultas()` sin exponer el contador.
 
 ## Scripts de test
 
@@ -140,9 +162,13 @@ nueva se ejecute de verdad:
 - `test`: incluye `tests/graphql/**` además de los tests funcionales vigentes.
 - `test:seguridad`: incluye `tests/seguridad-graphql/**`.
 - `test:coverage`: corre toda la suite.
-- `test:e2e`: Playwright, con `webServer` y base PGlite.
+- `test:e2e`: Playwright, con `webServer` y base PGlite (configuración creada en 019).
 
 ## Documentación de cierre
 
 La spec 022-documentacion gobierna `SEGURIDAD-GRAPHQL.md`, `REST-VS-GRAPHQL.md`, `USO-DE-IA.md`,
 `docs/sesiones/`, el esquema final y los ejemplos del README, el video y el E2E en CI.
+
+> **Antes de empezar 019:** medir con DevTools la pantalla de pedidos con el REST del TP4 y
+> registrarlo en `REST-VS-GRAPHQL.md` (tarea adelantada de 022). 019 retira el REST y esa medición
+> ya no se puede tomar después.
