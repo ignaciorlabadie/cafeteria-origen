@@ -20,9 +20,12 @@ El límite por IP del TP4 se conserva, pero se suma el conteo por cuenta y por i
 
 ### CA-1 — Límite de alias
 
-- **Dado** una operación con más de 10 alias en el nivel raíz.
+- **Dado** una operación con más de 10 alias en total: en la raíz, en campos anidados o dentro de
+  fragmentos.
 - **Cuando** se envía a `/graphql`.
 - **Entonces** se rechaza con `TOO_MANY_REQUESTS` antes de ejecutar ningún resolver.
+- **Y** también se rechaza si repite más de 10 veces el mismo campo raíz con alias distintos
+  (`a1: login(...) … a11: login(...)`).
 
 ### CA-2 — Alias dentro del límite
 
@@ -39,8 +42,8 @@ El límite por IP del TP4 se conserva, pero se suma el conteo por cuenta y por i
 
 ### CA-4 — Rate limit por intento
 
-- **Dado** 5 intentos fallidos en 15 minutos para la misma IP y la misma cuenta, repartidos entre
-  alias o entre requests.
+- **Dado** 5 intentos fallidos en 15 minutos para la misma cuenta, repartidos entre alias (dentro
+  del límite de CA-1) o entre requests.
 - **Cuando** llega el sexto intento.
 - **Entonces** devuelve `TOO_MANY_REQUESTS` incluso si la contraseña es correcta.
 - **Y** al vencer la ventana de 15 minutos vuelve a aceptar.
@@ -60,9 +63,11 @@ El límite por IP del TP4 se conserva, pero se suma el conteo por cuenta y por i
 ### CA-7 — Por cuenta y por IP
 
 - **Dado** un ataque que reparte intentos entre varias IPs contra una cuenta.
-- **Cuando** se supera el umbral de la cuenta.
+- **Cuando** se superan 5 fallos de la cuenta.
 - **Entonces** la cuenta se bloquea igual.
-- **Y** un ataque desde una IP contra muchas cuentas se limita por IP.
+- **Y** un ataque desde una IP contra muchas cuentas se limita al superar 20 fallos de esa IP.
+- **Y** el umbral por IP es más alto que el de cuenta porque los clientes de la cafetería comparten
+  la IP pública del wifi (NAT): con 5 por IP, un solo cliente que se equivoca bloquearía a todos.
 
 ### CA-8 — Control estático
 
@@ -86,16 +91,17 @@ No cambia.
 
 ### Alias
 
-- Regla de validación previa a la ejecución que recorre la operación con `visit` y cuenta los
-  `Field` del nivel raíz de cada `OperationDefinition`. Si supera `MAX_ALIAS = 10`, lanza
-  `ErrorLimite`.
+- Regla de validación (`ValidationRule` en `seguridad.ts`) que recorre la operación y cuenta
+  **cada `Field` con `alias`**, incluidos los anidados y los que vienen de fragmentos (se siguen los
+  `FragmentSpread`). Si supera `MAX_ALIAS = 10`, reporta un `GraphQLError` con
+  `extensions.code = 'TOO_MANY_REQUESTS'`, que `formatError` conserva (no lo pisa con el
+  `BAD_USER_INPUT` genérico de validación).
 - Se evalúa antes de resolver, así ningún `login` llega a `bcrypt`.
 
 ### Rate limit por intento
 
 - `src/graphql/rate-limit.ts` con un contador en memoria:
-  - clave `cuenta:<usuario>` y `ip:<ip>`, ventana de 15 minutos;
-  - 5 fallos por clave;
+  - claves `cuenta:<usuario>` (5 fallos) e `ip:<ip>` (20 fallos), ventana de 15 minutos;
   - se consulta **dentro** del resolver de `login`, una vez por intento.
 - El middleware REST `express-rate-limit` se retira de `auth.routes.ts` cuando la ruta de login se
   retira en 019; hasta entonces, el resolver tiene su propio contador para GraphQL.
@@ -137,6 +143,6 @@ Ver [`tasks.md`](./tasks.md). Resumen:
 
 ## 9. Decisiones y preguntas resueltas
 
-- Máximo 10 alias por operación.
-- 5 fallos / 15 minutos por cuenta y por IP.
+- Máximo 10 alias por operación, contando todos los niveles y fragmentos.
+- 5 fallos / 15 minutos por cuenta y 20 fallos / 15 minutos por IP.
 - El contador se consulta por intento de login, no por request.

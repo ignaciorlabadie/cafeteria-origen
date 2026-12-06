@@ -12,7 +12,8 @@
 - [ ] `CA-3: el rechazo por CSRF no ejecuta nada`.
 - [ ] `CA-4: el error no filtra stack`.
 - [ ] `CA-5: GQL-05 detecta batching habilitado o middleware faltante`.
-- [ ] `CA-6: el E2E rechaza un lote y una operación simple sigue funcionando`.
+- [ ] `tests/graphql/http/batching.test.ts`: `CA-6: POST con un lote no ejecuta nada y una operación simple sigue funcionando` (Supertest).
+- [ ] Anotar en `SEGURIDAD-GRAPHQL.md` la observación de CA-7 (rama local con batching habilitado).
 
 ## Commit 3 — `feat: 015 batching (verde)`
 
@@ -28,5 +29,4 @@
 - [ ] `npm run check:security`
 - [ ] `npm run typecheck`
 - [ ] `npm run codegen`
-- [ ] `npm run test:e2e` (CA-6)
 - [ ] `Co-Authored-By` en los commits del agente.

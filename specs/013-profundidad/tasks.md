@@ -9,7 +9,7 @@
 
 - [ ] `CA-1: profundidad 7 devuelve TOO_MANY_REQUESTS`.
 - [ ] `CA-2: profundidad 6 se ejecuta`.
-- [ ] `CA-3: el ciclo Pedido → Mesa → Pedido se bloquea`.
+- [ ] `CA-3: el ciclo válido Pedido → Mesa → Pedido de profundidad 8 se bloquea con TOO_MANY_REQUESTS`.
 - [ ] `CA-4: los fragmentos cuentan para la profundidad`.
 - [ ] `CA-5: los alias no reducen la profundidad`.
 - [ ] `CA-6: la introspección de desarrollo no se bloquea`.
@@ -17,8 +17,10 @@
 
 ## Commit 3 — `feat: 013 profundidad (verde)`
 
-- [ ] Agregar `depthLimit(6)`.
-- [ ] Mapear el error a `TOO_MANY_REQUESTS`.
+- [ ] Agregar `reglaDeProfundidad(entorno)` con `depthLimit(6)`, ignorando `__schema` y `__type`
+      solo fuera de producción.
+- [ ] Reemplazar el error de la regla por uno con `TOO_MANY_REQUESTS` y verificar que `formatError`
+      lo conserve.
 - [ ] Agregar GQL-03.
 - [ ] Poner en verde CA-1 a CA-7.
 

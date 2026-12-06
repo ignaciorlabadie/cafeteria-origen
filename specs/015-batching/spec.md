@@ -49,13 +49,25 @@ arreglo se rechaza.
 - **Entonces** falla si `allowBatchedHttpRequests` no está en `false` o si falta el middleware que
   rechaza los bodies en arreglo antes de Apollo.
 
-### CA-6 — E2E del rechazo
+### CA-6 — Rechazo por HTTP (integración)
 
-- **Dado** la app real levantada con Playwright en `NODE_ENV=test` y la base reiniciada y sembrada.
-- **Cuando** se envía un body en arreglo a `/graphql` con `Content-Type: application/json`.
-- **Entonces** la respuesta no ejecuta ninguna de las operaciones del lote y devuelve
-  `BAD_USER_INPUT` con el mensaje `No se permiten operaciones por lote.`
+- **Dado** la app en `NODE_ENV=test` y Supertest contra `POST /graphql`.
+- **Cuando** se envía un body en arreglo con dos `crearPedido` y `Content-Type: application/json`.
+- **Entonces** la respuesta no ejecuta ninguna de las operaciones del lote (la cantidad de pedidos
+  en la base no cambia) y devuelve `BAD_USER_INPUT` con el mensaje
+  `No se permiten operaciones por lote.`
 - **Y** una operación simple sigue funcionando después del rechazo.
+- **Y** es el test de batching que el PDF ubica en el nivel de integración HTTP.
+
+### CA-7 — Falla observada antes de corregir
+
+- **Dado** una rama local con `allowBatchedHttpRequests: true` y sin el middleware.
+- **Cuando** se envía un arreglo de operaciones.
+- **Entonces** se observa que todas se ejecutan en un solo POST, y la evidencia se anota en
+  `SEGURIDAD-GRAPHQL.md`.
+- **Nota:** en Apollo Server 4 `allowBatchedHttpRequests` ya es `false` por defecto; igual se fija
+  explícitamente para que el control estático (CA-5) lo pueda verificar y para que un cambio de
+  versión no lo reabra.
 
 ## 3. Contrato SDL
 
@@ -94,7 +106,8 @@ No cambia.
 
 ### Riesgos de seguridad
 
-- `allowBatchedHttpRequests: true` por defecto en algunas versiones: fijarlo explícitamente.
+- En Apollo 4 el default ya es `false`, pero se fija explícitamente: no depender de defaults que
+  cambian entre versiones mayores.
 - Un arreglo vacío o con una sola operación no debe confundir la validación.
 - El rechazo no debe reflejar el body.
 
@@ -109,7 +122,7 @@ Ver [`tasks.md`](./tasks.md). Resumen:
 1. Montar el middleware que rechaza arreglos antes de Apollo.
 2. Fijar `allowBatchedHttpRequests: false` como segunda barrera.
 3. Agregar GQL-05.
-4. Tests de CA-1 a CA-6, incluido el E2E.
+4. Tests de CA-1 a CA-6, incluido el de integración HTTP, y la observación de CA-7.
 
 ## 8. Fuera de alcance
 

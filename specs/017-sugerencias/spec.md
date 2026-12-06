@@ -4,7 +4,7 @@
 **Creada**: 2026-12-04
 **Estado**: Borrador para revisión
 **Falla del PDF**: 31 — Mensajes que filtran el esquema
-**Depende de**: 001 (errores), 011 (introspección)
+**Depende de**: 001 (errores y `formatError`), 011 (introspección)
 
 ## 1. Contexto
 
@@ -51,8 +51,9 @@ mensajes de validación, además de mantener la introspección cerrada (011).
 
 - **Dado** `npm run check:security`.
 - **Cuando** se evalúa GQL-07.
-- **Entonces** falla si el plugin de formateo (`requestDidStart` → `willSendResponse`) no sanitiza
-  los mensajes de validación en producción. En Apollo 4 no existe la opción `formatError`.
+- **Entonces** falla si `formatError` (en `src/graphql/seguridad.ts`) no sanitiza los mensajes de
+  validación en producción, o si `hideSchemaDetailsFromClientErrors` no está activo en producción
+  (si la versión instalada de Apollo la ofrece; ver diseño).
 
 ## 3. Contrato SDL
 
@@ -70,16 +71,27 @@ No cambia.
 
 ### Errores
 
-- `formatearError(error, entorno)`, invocado desde el plugin de Apollo 4
-  (`requestDidStart` → `willSendResponse`):
-  - si `entorno === 'production'` y el código es `GRAPHQL_VALIDATION_FAILED`, reemplaza el mensaje
-    por un texto fijo;
-  - elimina `extensions.exception`;
+- Primera barrera: si la versión instalada de `@apollo/server` (4.13.0 en `package.json`) ofrece
+  la opción `hideSchemaDetailsFromClientErrors`, se activa con `entorno === 'production'`. Esa
+  opción quita las sugerencias "Did you mean" de los errores de validación. Antes de implementar se
+  verifica en la documentación o en los tipos de la versión instalada; si no existe, se usa solo la
+  segunda barrera.
+- Segunda barrera, siempre: `crearFormatError(entorno)` de 001 (opción `formatError` de Apollo
+  Server 4):
+  - si `entorno === 'production'` y el código original es `GRAPHQL_VALIDATION_FAILED` (o
+    `BAD_USER_INPUT` por un enum o argumento inválido), reemplaza el mensaje por un texto fijo;
+  - no toca los errores con `TOO_MANY_REQUESTS` de las reglas de 012–014;
+  - elimina `extensions.exception` y `stacktrace`;
   - conserva `path` y `extensions.code`;
   - nunca incluye el documento ni los argumentos.
-- No se usa el plugin para ocultar errores de dominio: esos ya traen su código.
-- El plugin se registra en `new ApolloServer({ plugins: [formateoDeErrores(entorno)] })`; no existe
-  la opción `formatError` en Apollo Server 4.
+- `formatError` no oculta los mensajes de los errores de dominio: esos ya traen su código y un
+  texto apto para el cliente.
+
+### Falla observada antes de corregir
+
+- En una rama local, con el entorno en `production` y sin sanitizar, se envía `cambiarRlo` y se
+  observa la sugerencia `Did you mean "cambiarRol"?`. La evidencia se anota en
+  `SEGURIDAD-GRAPHQL.md`.
 
 ### Riesgos de seguridad
 

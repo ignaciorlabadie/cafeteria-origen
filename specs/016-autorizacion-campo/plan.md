@@ -3,13 +3,13 @@
 ## Enfoque
 
 Centralizar la autorización en un helper y aplicarlo en cada resolver sensible, incluidos los
-campos de relación. La matriz de roles se prueba con cuatro contextos.
+campos de relación. La matriz de roles se prueba con cinco contextos (anónimo, CLIENTE, MOZO, BARISTA y ADMIN).
 
 ## Archivos
 
 | Archivo | Cambio |
 |---|---|
-| `src/graphql/seguridad.ts` | `exigirRol`, `exigirSesion` |
+| `src/graphql/seguridad.ts` | Auditoría de `exigirRol`/`exigirSesion` (creados en 001) |
 | `src/graphql/resolvers/mesa.ts` | Rol en `Mesa.pedidos` |
 | `src/graphql/resolvers/query.ts` | Rol en listas y admin |
 | `src/graphql/resolvers/mutation.ts` | Rol en mutaciones |

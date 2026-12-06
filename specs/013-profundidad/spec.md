@@ -28,9 +28,12 @@ El esquema es cíclico: `Pedido.mesa → Mesa.pedidos → Pedido.mesa …`. Una 
 
 ### CA-3 — Ciclo bloqueado
 
-- **Dado** `pedido { mesa { pedidos { mesa { pedidos { mesa { pedidos } } } } } }`.
+- **Dado** una consulta **válida** en todo lo demás, con sesión de BARISTA:
+  `query Ciclo { pedido(id: "1") { mesa { pedidos { mesa { pedidos { mesa { pedidos { id } } } } } } } }`
+  (profundidad 8).
 - **Cuando** se envía.
-- **Entonces** se rechaza por profundidad.
+- **Entonces** se rechaza con `TOO_MANY_REQUESTS` por profundidad, y no por otro error de
+  validación (el test verifica el código y el mensaje, no solo que haya un error).
 
 ### CA-4 — Fragmentos
 
@@ -70,18 +73,23 @@ No cambia.
 
 ### Servidor
 
-- `validationRules: [depthLimit(6, { ignore: [/_/] })]` o una función que ignore `__schema` y
-  `__type`.
-- El error de la regla se mapea a `TOO_MANY_REQUESTS` en el plugin de formateo
-  (`requestDidStart` → `willSendResponse`).
+- `validationRules: [reglaProfundidad(entorno)]`, que envuelve
+  `depthLimit(MAX_DEPTH, { ignore })`:
+  - en desarrollo y test, `ignore: ['__schema', '__type']` (solo esos dos campos, no la regex
+    `/_/`, que ignoraría cualquier campo con guion bajo);
+  - en producción, `ignore: []` (la introspección ya está apagada por 011).
+- `graphql-depth-limit` lanza un `GraphQLError` sin código propio. `reglaProfundidad` lo
+  reemplaza por uno con `extensions.code = 'TOO_MANY_REQUESTS'` y el mensaje
+  `La consulta es demasiado profunda.`, y `formatError` conserva ese código en lugar de
+  convertirlo en el `BAD_USER_INPUT` genérico de `GRAPHQL_VALIDATION_FAILED`.
 - `MAX_DEPTH = 6` vive en `seguridad.ts` y se reutiliza en el control estático.
 
 ### Riesgos de seguridad
 
 - Contar solo la raíz no alcanza: hay que medir campos anidados.
 - Ignorar todo lo que empieza con `__` en producción abriría un hueco; se ignora solo en dev/test.
-- Un límite demasiado bajo rompe consultas legítimas del panel; 6 alcanza para `pedido → items →
-  producto → variedad`.
+- Un límite demasiado bajo rompe consultas legítimas del panel; 6 alcanza para la consulta más
+  profunda del front, `pedidos → items → producto → variedad → nombre` (5).
 
 ## 6. Autorización
 

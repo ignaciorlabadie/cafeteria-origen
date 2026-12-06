@@ -15,7 +15,7 @@ aislada.
 | `src/routes/admin.routes.ts` | La subida conserva su parser de 8 MB |
 | `scripts/check-security.ts` | GQL-08 |
 | `tests/seguridad-graphql/tamano.test.ts` | CA-1 a CA-7 |
-| `tests/e2e/tamano.spec.ts` | CA-9 |
+| `tests/graphql/http/tamano.test.ts` | CA-9 (Supertest) |
 
 ## Cambios de esquema o datos
 
@@ -29,13 +29,15 @@ Ninguno.
 | Integración | `tests/graphql/imagenes.test.ts` | CA-5 |
 | Unitario | `tests/seguridad-graphql/tamano.test.ts` | CA-6 |
 | Estático | `scripts/check-security.ts` | CA-8 |
-| E2E | `tests/e2e/tamano.spec.ts` | CA-9 |
+| Integración HTTP | `tests/graphql/http/tamano.test.ts` | CA-9 |
 
 El body grande se genera en el test con `'a'.repeat(102_401)`; no se versiona un archivo grande.
 
 ## Riesgos
 
-- El orden de los middleware es la parte crítica: específico antes que global.
+- El orden de los middleware es la parte crítica: hoy `app.ts` monta `express.json({ limit: '1mb' })`
+  antes que todo; hay que reemplazarlo por el enrutamiento de parsers de la spec para que `/graphql`
+  nunca pase por el de 1 MB.
 - `express.json` mide el body crudo; un JSON con escapes puede superar 100 KB con pocos caracteres.
 - El error de tamaño de body llega como error de Express, no de Apollo; hay que traducirlo.
 - La ruta de imágenes usa su propio parser; verificar que no herede el de `/graphql`.

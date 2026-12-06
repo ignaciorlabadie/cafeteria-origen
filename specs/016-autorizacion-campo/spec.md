@@ -35,7 +35,7 @@ La autorización debe aplicarse **en cada campo sensible**, no solo en la raíz.
 
 ### CA-4 — Matriz completa
 
-- **Dado** los cuatro contextos (anónimo, cliente, barista, admin) y los cuatro roles del personal.
+- **Dado** cinco contextos: anónimo, CLIENTE, MOZO, BARISTA y ADMIN.
 - **Cuando** se ejecutan las operaciones sensibles.
 - **Entonces** la matriz de la sección 6 se cumple con `UNAUTHENTICATED` o `FORBIDDEN` según haya o
   no sesión.
@@ -65,6 +65,18 @@ La autorización debe aplicarse **en cada campo sensible**, no solo en la raíz.
 - **Entonces** falla si `Mesa.pedidos` no tiene control de rol o si algún resolver admin no llama a
   `exigirRol`.
 
+### CA-9 — Falla observada antes de corregir
+
+- **Dado** una rama local donde `Mesa.pedidos` no llama a `exigirRol` (solo la raíz `pedidos` lo
+  hace).
+- **Cuando** un anónimo consulta `pedido(id) { mesa { pedidos { id total } } }`.
+- **Entonces** se observa que recibe todos los pedidos de la mesa, y la evidencia se anota en
+  `SEGURIDAD-GRAPHQL.md`.
+- **Nota:** 006 ya aplica la autorización en el campo desde su primer commit (el PDF pide
+  "prevenir desde el primer commit"). El rojo de esta spec lo aportan GQL-06 (CA-8), que todavía no
+  existe, y la matriz completa de CA-4, que incluye las operaciones de 007 y 009 y el contexto MOZO
+  en `cambiarEstadoPedido`.
+
 ## 3. Contrato SDL
 
 No agrega tipos. Se documenta la autorización por campo.
@@ -80,7 +92,7 @@ No agrega tipos. Se documenta la autorización por campo.
 
 ### Helper
 
-`src/graphql/seguridad.ts`:
+Los helpers ya existen desde 001 en `src/graphql/seguridad.ts` y los usan 006, 007 y 009:
 
 ```ts
 export function exigirRol(contexto: ContextoGraphQL, ...roles: Rol[]): UsuarioSesion {
@@ -92,9 +104,10 @@ export function exigirRol(contexto: ContextoGraphQL, ...roles: Rol[]): UsuarioSe
 export function exigirSesion(contexto: ContextoGraphQL): UsuarioSesion { ... }
 ```
 
-- Se usa en la primera línea de cada resolver sensible.
+- Se usa en la primera línea de cada resolver sensible, **antes** de buscar el recurso (CA-5).
 - `Mesa.pedidos` lo usa en el resolver del campo.
-- Los resolvers que ya validaban roles en 006 y 009 se migran al helper.
+- Esta spec no crea el helper: audita que todos los resolvers sensibles lo usen, agrega la matriz
+  completa de tests y el control estático GQL-06.
 
 ### Matriz
 
@@ -104,7 +117,8 @@ export function exigirSesion(contexto: ContextoGraphQL): UsuarioSesion { ... }
 | `pedido(id)` y campos de `Pedido` | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `Pedido.mesa` | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `Mesa.pedidos` | ❌ | ❌ | ✅ | ✅ | ✅ |
-| `pedidos`, `cambiarEstadoPedido` | ❌ | ❌ | ✅ | ✅ | ✅ |
+| `pedidos` | ❌ | ❌ | ✅ | ✅ | ✅ |
+| `cambiarEstadoPedido` | ❌ | ❌ | ❌ | ✅ | ✅ |
 | `crearPedido` | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `crearResena` | ❌ | ✅ | ✅ | ✅ | ✅ |
 | `usuarios`, `cambiarRol`, `reportePorOrigen`, `probarConexion` | ❌ | ❌ | ❌ | ❌ | ✅ |
@@ -126,10 +140,10 @@ Ver la matriz de la sección 5.
 
 Ver [`tasks.md`](./tasks.md). Resumen:
 
-1. Implementar `exigirRol` y `exigirSesion`.
-2. Migrar 006 y 009 al helper.
-3. Aplicarlo en `Mesa.pedidos` y en cada resolver sensible.
-4. Tests de la matriz completa.
+1. Observar la falla en una rama local (CA-9) y anotar la evidencia.
+2. Auditar que cada resolver sensible use `exigirRol`/`exigirSesion` de 001.
+3. Agregar GQL-06.
+4. Tests de la matriz completa con los cinco contextos.
 
 ## 8. Fuera de alcance
 

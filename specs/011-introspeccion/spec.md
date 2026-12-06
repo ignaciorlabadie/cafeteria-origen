@@ -32,7 +32,8 @@ puedan leer el esquema.
 
 - **Dado** una app en producción.
 - **Cuando** se hace `GET /graphql` con `Accept: text/html`.
-- **Entonces** no se sirve una landing de Apollo, Sandbox ni Playground.
+- **Entonces** no se sirve ninguna landing de Apollo (ni la de producción ni Sandbox ni
+  Playground): la respuesta no es HTML.
 - **Y** no existe una ruta que devuelva `schema.graphql`.
 
 ### CA-4 — Error sanitizado
@@ -45,7 +46,18 @@ puedan leer el esquema.
 
 - **Dado** `npm run check:security`.
 - **Cuando** se evalúa el control GQL-01.
-- **Entonces** falla si `introspection` no está atado a `NODE_ENV` o si se registra una landing.
+- **Entonces** falla si `introspection` no está atado a `NODE_ENV` o si se registra una landing
+  distinta de `ApolloServerPluginLandingPageDisabled`.
+
+### CA-6 — Falla observada antes de corregir
+
+- **Dado** una rama local con `introspection: true` fijo y sin el plugin de landing deshabilitada.
+- **Cuando** se envía `__schema` con la app en `NODE_ENV=production`.
+- **Entonces** se observa el esquema completo, incluidas `cambiarRol` y `probarConexion`, y se
+  registra la evidencia en `SEGURIDAD-GRAPHQL.md` ("cómo se observó").
+- **Nota:** Apollo 4 ya apaga la introspección por defecto cuando `process.env.NODE_ENV` es
+  `production`, pero `crearApp(entorno)` recibe el entorno por parámetro: el valor se fija
+  **explícitamente** con `entorno` para no depender del default ni de la variable del proceso.
 
 ## 3. Contrato SDL
 
@@ -63,8 +75,10 @@ No cambia.
 ### Servidor
 
 - `crearServidorGraphQL({ entorno })` pasa `introspection: entorno !== 'production'`.
-- `includeStacktraceInErrorResponses: false` en todos los entornos de producción.
-- No se registra `ApolloServerPluginLandingPageLocalDefault` ni `...ProductionDefault`.
+- `includeStacktraceInErrorResponses: false` en todos los entornos.
+- En producción se registra **`ApolloServerPluginLandingPageDisabled()`**. No alcanza con "no
+  registrar" una landing: si no hay ninguna, Apollo 4 instala la suya por defecto (la de producción
+  o Sandbox en desarrollo).
 
 ### App
 
@@ -73,8 +87,10 @@ No cambia.
 
 ### Control estático
 
-- `GQL-01` en `check-security.ts`: busca `introspection:` y verifica que dependa de `NODE_ENV`;
-  busca `ApolloServerPluginLandingPage` y falla si aparece.
+- `GQL-01` en `check-security.ts`: busca `introspection:` y verifica que dependa del entorno;
+  falla si aparece `ApolloServerPluginLandingPageLocalDefault`,
+  `ApolloServerPluginLandingPageProductionDefault` o una landing de Playground, y exige que
+  `ApolloServerPluginLandingPageDisabled` esté registrado.
 
 ### Riesgos de seguridad
 
@@ -90,10 +106,11 @@ No cambia. La introspección se bloquea a nivel de servidor, no por rol.
 
 Ver [`tasks.md`](./tasks.md). Resumen:
 
-1. Atar `introspection` al entorno.
-2. Quitar las landings.
-3. Agregar GQL-01.
-4. Tests de CA-1 a CA-5.
+1. Observar la falla en una rama local (CA-6) y anotar la evidencia.
+2. Atar `introspection` al entorno.
+3. Registrar `ApolloServerPluginLandingPageDisabled` en producción.
+4. Agregar GQL-01.
+5. Tests de CA-1 a CA-5.
 
 ## 8. Fuera de alcance
 

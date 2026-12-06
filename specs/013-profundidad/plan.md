@@ -11,7 +11,7 @@ introspección solo fuera de producción.
 |---|---|
 | `src/graphql/seguridad.ts` | `MAX_DEPTH`, `reglaDeProfundidad(entorno)` |
 | `src/graphql/servidor.ts` | `validationRules` |
-| `src/graphql/errores.ts` | Mapeo del error de profundidad |
+| `src/graphql/seguridad.ts` | `formatError` conserva el `TOO_MANY_REQUESTS` de la regla |
 | `scripts/check-security.ts` | GQL-03 |
 | `tests/seguridad-graphql/profundidad.test.ts` | CA-1 a CA-6 |
 
@@ -29,9 +29,12 @@ Ninguno.
 
 ## Riesgos
 
-- `graphql-depth-limit` cuenta los campos de introspección; hay que ignorarlos en dev/test.
-- El error de la regla llega como error de validación; el plugin de formateo debe traducirlo a
-  `TOO_MANY_REQUESTS`, no a `BAD_USER_INPUT`.
+- `graphql-depth-limit` cuenta los campos de introspección; hay que ignorar `__schema` y `__type`
+  (no la regex `/_/`) solo en dev/test.
+- El error de la regla llega como error de validación sin código: `reglaDeProfundidad` lo reemplaza
+  por uno con `TOO_MANY_REQUESTS`, y `formatError` no debe convertirlo en `BAD_USER_INPUT`.
+- La consulta del CA-3 tiene que ser válida en todo lo demás (`pedido(id:)`, subselecciones), o el
+  test pasaría por el error equivocado.
 - Un test con profundidad 6 debe usar el esquema real, no uno de prueba.
 
 ## Orden de commits

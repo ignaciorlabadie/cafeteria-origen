@@ -12,13 +12,17 @@
 - [ ] `CA-3: no hay stack ni extensions.exception`.
 - [ ] `CA-4: el mensaje de validación es fijo y no repite la entrada`.
 - [ ] `CA-5: ninguna otra vía enumera tipos`.
-- [ ] `CA-6: GQL-07 detecta la falta de sanitización en el plugin`.
+- [ ] `CA-6: GQL-07 detecta la falta de sanitización en formatError`.
+- [ ] Anotar en `SEGURIDAD-GRAPHQL.md` la observación de la falla (sugerencia `cambiarRol` en una
+      rama local sin sanitizar).
 
 ## Commit 3 — `feat: 017 sugerencias (verde)`
 
-- [ ] Implementar el formateo en `requestDidStart` → `willSendResponse`.
-- [ ] Sanitizar mensajes de validación en producción.
-- [ ] Eliminar `extensions.exception`.
+- [ ] Verificar si `@apollo/server` 4.13.0 ofrece `hideSchemaDetailsFromClientErrors`; si existe,
+      activarla con `entorno === 'production'`.
+- [ ] Sanitizar mensajes de validación en producción dentro de `crearFormatError(entorno)` (001),
+      sin pisar `TOO_MANY_REQUESTS`.
+- [ ] Eliminar `extensions.exception` y `stacktrace`.
 - [ ] Agregar GQL-07.
 - [ ] Poner en verde CA-1 a CA-6.
 

@@ -12,8 +12,8 @@ Un documento GraphQL de varios MB satura el parser aunque la operación sea inv�
 body de `/graphql` a **100 KB** y se aplica antes de Apollo y de la validación, pero sin tocar el
 límite de 8 MB de la subida de imágenes, que es una ruta REST aparte.
 
-El `express.json({ limit: '1mb' })` global actual no sirve: hay que montar un parser específico
-para `/graphql` antes del global.
+El `express.json({ limit: '1mb' })` global actual (`src/app.ts`, antes de todas las rutas) no
+sirve: hay que montar un parser específico para `/graphql` y sacar `/graphql` del global.
 
 ## 2. Criterios de aceptación
 
@@ -27,8 +27,9 @@ para `/graphql` antes del global.
 
 - **Dado** un body de más de 102 400 bytes.
 - **Cuando** se envía a `/graphql`.
-- **Entonces** se rechaza con `TOO_MANY_REQUESTS` (o HTTP 413 traducido) y no llega al parser de
-  GraphQL ni a la base.
+- **Entonces** responde **HTTP 413** con el cuerpo
+  `{ "errors": [{ "message": "La petición es demasiado grande.", "extensions": { "code": "TOO_MANY_REQUESTS" } }] }`
+  y no llega al parser de GraphQL ni a la base.
 
 ### CA-3 — Documento de varios MB
 
@@ -67,13 +68,15 @@ para `/graphql` antes del global.
 - **Cuando** se evalúa GQL-08.
 - **Entonces** falla si `/graphql` no tiene un límite de 100 KB montado antes de Apollo.
 
-### CA-9 — E2E del límite
+### CA-9 — Límite por HTTP (integración)
 
-- **Dado** la app real levantada con Playwright en `NODE_ENV=test` y la base reiniciada y sembrada.
-- **Cuando** un cliente envía un body de más de 102 400 bytes a `/graphql`.
-- **Entonces** recibe `TOO_MANY_REQUESTS` (o HTTP 413 traducido) y la operación no llega al parser
-  ni a la base.
+- **Dado** la app en `NODE_ENV=test` y Supertest contra `POST /graphql`.
+- **Cuando** se envía un body de más de 102 400 bytes con una mutación `crearPedido` válida en su
+  interior.
+- **Entonces** recibe HTTP 413 con `TOO_MANY_REQUESTS` y la operación no llega al parser ni a la
+  base (la cantidad de pedidos no cambia).
 - **Y** una operación normal sigue funcionando después del rechazo.
+- **Y** es el test del límite de tamaño que el PDF ubica en el nivel de integración HTTP.
 
 ## 3. Contrato SDL
 
@@ -91,13 +94,21 @@ No cambia.
 ### App
 
 ```ts
-app.use('/graphql', express.json({ limit: '100kb' }));
+const parserGraphQL = express.json({ limit: '100kb' });
+const parserGeneral = express.json({ limit: '1mb' });
+
+// Hoy app.ts monta express.json({ limit: '1mb' }) global ANTES que todo:
+// se reemplaza por este enrutamiento para que /graphql nunca pase por el de 1 MB.
+app.use((req, res, next) =>
+  req.path === '/graphql' ? parserGraphQL(req, res, next) : parserGeneral(req, res, next));
+app.use('/graphql', rechazarLotes);                      // 015
 app.use('/graphql', expressMiddleware(apollo, { context }));
-app.use(express.json({ limit: '1mb' })); // resto de REST transitorio
 ```
 
-- El parser de `/graphql` va **antes** de Apollo y del parser global.
-- Un middleware de error para `entity.too.large` responde con el formato GraphQL y
+- El parser de `/graphql` va **antes** de Apollo, y el parser global de 1 MB no se aplica a
+  `/graphql`: si se dejara el `app.use(express.json({ limit: '1mb' }))` actual en primer lugar, el
+  body ya estaría parseado con 1 MB de límite y el de 100 KB nunca actuaría.
+- Un middleware de error para `entity.too.large` responde HTTP 413 con el formato GraphQL y
   `TOO_MANY_REQUESTS`.
 - La subida de imágenes mantiene `express.json({ limit: '8mb' })` en su ruta y el límite de 2 MB
   del contenido decodificado.
@@ -121,7 +132,7 @@ Ver [`tasks.md`](./tasks.md). Resumen:
 1. Montar el parser de 100 KB específico para `/graphql`.
 2. Manejar `entity.too.large` con formato GraphQL.
 3. Conservar el límite de imágenes.
-4. GQL-08 y tests de CA-1 a CA-8, más E2E de CA-9.
+4. GQL-08 y tests de CA-1 a CA-8, más el test de integración HTTP de CA-9.
 
 ## 8. Fuera de alcance
 
@@ -132,7 +143,8 @@ Ver [`tasks.md`](./tasks.md). Resumen:
 ## 9. Decisiones y preguntas resueltas
 
 - 100 KB para `/graphql`, 8 MB de body para imágenes y 2 MB de imagen decodificada.
-- El E2E de CA-9 es requisito del PDF y complementa las pruebas de integración.
-- El error de tamaño es `TOO_MANY_REQUESTS`, consistente con los demás límites.
+- CA-9 es el test de integración HTTP que pide el PDF para el límite de tamaño.
+- El error de tamaño es HTTP 413 con `extensions.code = TOO_MANY_REQUESTS`, consistente con los
+  demás límites. Se fija un único resultado para que el criterio sea verificable.
 - No depende de 019: el retiro de REST es posterior y no cambia el límite de `/graphql`. Por eso
   esta spec va en la Fase 3 y no crea una dependencia hacia adelante.

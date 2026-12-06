@@ -12,10 +12,10 @@ barrera.
 |---|---|
 | `src/app.ts` | Middleware que rechaza `Array.isArray(req.body)` antes de Apollo |
 | `src/graphql/servidor.ts` | `allowBatchedHttpRequests: false` (segunda barrera) |
-| `src/graphql/errores.ts` | Formato del error de lote |
+| `src/graphql/seguridad.ts` | Middleware `rechazarLotes` y formato del error de lote |
 | `scripts/check-security.ts` | GQL-05 |
 | `tests/seguridad-graphql/batching.test.ts` | CA-1 a CA-4 |
-| `tests/e2e/batching.spec.ts` | CA-6 |
+| `tests/graphql/http/batching.test.ts` | CA-6 (Supertest) |
 
 ## Cambios de esquema o datos
 
@@ -28,7 +28,8 @@ Ninguno.
 | Integración | `tests/seguridad-graphql/batching.test.ts` | CA-1, CA-2, CA-3 |
 | Unitario | `tests/seguridad-graphql/batching.test.ts` | CA-4 |
 | Estático | `scripts/check-security.ts` | CA-5 |
-| E2E | `tests/e2e/batching.spec.ts` | CA-6 |
+| Integración HTTP | `tests/graphql/http/batching.test.ts` | CA-6 |
+| Manual | Rama local con batching habilitado | CA-7 (observación de la falla) |
 
 ## Riesgos
 
