@@ -77,14 +77,14 @@ Al cerrar la fase: migrar `tests/{productos,pedidos,auth,reportes}.test.ts` a `/
 
 | Spec | Falla | Corrección | Estado | Dueño |
 |---|---|---|---|---|
-| 011-introspeccion | 25 | `introspection: false` y sin landing page en producción | ⬜ | — |
-| 012-alias-rate | 26 | Límite de alias + rate limit por intento de login | ⬜ | — |
-| 013-profundidad | 27 | Profundidad máxima 6 | ⬜ | — |
-| 014-costo | 28 | Límite de costo + `limit` máximo | ⬜ | — |
-| 015-batching | 29 | Batching deshabilitado (o máx. 5) | ⬜ | — |
-| 016-auth-campo | 30 | Rol controlado en `Mesa.pedidos` y campos sensibles | ⬜ | — |
-| 017-sugerencias | 31 | Sin "Did you mean" en producción | ⬜ | — |
-| 018-tamano | 32 | Body máximo 100 KB | ⬜ | — |
+| 011-introspeccion | 25 | `introspection: false` y sin landing page en producción | 📝 Spec en revisión | Ignacio |
+| 012-alias-rate | 26 | Límite de alias + rate limit por intento de login | ⬜ Después de la 008 | — |
+| 013-profundidad | 27 | Profundidad máxima 6 | 📝 Spec en revisión | Ignacio |
+| 014-costo | 28 | Límite de costo + `limit` máximo | ⬜ Después de la 002 y la 006 | — |
+| 015-batching | 29 | Batching deshabilitado (o máx. 5) | 📝 Spec en revisión | Ignacio |
+| 016-auth-campo | 30 | Rol controlado en `Mesa.pedidos` y campos sensibles | ⬜ Después de la 006 | — |
+| 017-sugerencias | 31 | Sin "Did you mean" en producción | 📝 Spec en revisión | Ignacio |
+| 018-tamano | 32 | Body máximo 100 KB | 📝 Spec en revisión | Ignacio |
 
 Además: migrar `tests/seguridad*.test.ts` a GraphQL y ampliar `scripts/check-security.ts`.
 
