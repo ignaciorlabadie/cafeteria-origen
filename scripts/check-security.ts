@@ -605,6 +605,26 @@ const CONTROLES: Control[] = [
     patron: /ApolloServerPluginLandingPageDisabled\(\)/,
     critico: true,
   },
+  {
+    id: 'GQL-03',
+    categoria: 'GraphQL',
+    titulo: 'Límite de profundidad en la validación (falla 27)',
+    detalle: 'Incluir depthLimit(PROFUNDIDAD_MAXIMA) en las reglas de validación del servidor.',
+    tipo: 'presente',
+    archivos: ['src/graphql/seguridad.ts'],
+    patron: /depthLimit\(PROFUNDIDAD_MAXIMA\)/,
+    critico: true,
+  },
+  {
+    id: 'GQL-04',
+    categoria: 'GraphQL',
+    titulo: 'Profundidad máxima 6 (falla 27)',
+    detalle: 'Definir PROFUNDIDAD_MAXIMA = 6 en src/graphql/seguridad.ts.',
+    tipo: 'presente',
+    archivos: ['src/graphql/seguridad.ts'],
+    patron: /PROFUNDIDAD_MAXIMA\s*=\s*6\b/,
+    critico: true,
+  },
 ];
 
 /* ============================== evaluación ============================== */

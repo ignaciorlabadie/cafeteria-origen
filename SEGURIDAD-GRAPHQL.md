@@ -8,7 +8,7 @@ cubiertas por `npm run test:seguridad`.
 |---|---|---|
 | 25 · Introspección abierta | [011](specs/011-introspeccion/spec.md) | ✅ Corregida |
 | 26 · Abuso de alias | 012 | ⬜ |
-| 27 · Consultas profundas | [013](specs/013-profundidad/spec.md) | ⬜ |
+| 27 · Consultas profundas | [013](specs/013-profundidad/spec.md) | ✅ Corregida |
 | 28 · Consultas costosas | 014 | ⬜ |
 | 29 · Batching sin límite | [015](specs/015-batching/spec.md) | ⬜ |
 | 30 · Autorización por campo | 016 | ⬜ |
@@ -65,3 +65,57 @@ Controles `GQL-01` y `GQL-02` en `npm run check:security`.
   servidor solo acepta consultas registradas de antemano, por su hash, y rechaza cualquier otra.
 - El mensaje de Apollo en producción todavía menciona cómo habilitar la introspección; la spec 017 lo
   reemplaza por un mensaje genérico.
+
+---
+
+## Falla 27 · Consultas profundas
+
+**Qué es.** El esquema tiene un ciclo: `Pedido.mesa → Mesa.pedidos → Pedido.mesa → …`. Con él se
+puede armar una consulta tan profunda como se quiera, y cada nivel multiplica el trabajo del
+servidor (cada pedido trae su mesa, cada mesa todos sus pedidos, y así). Una sola petición de pocos
+kilobytes alcanza para dejar al servidor y a la base ocupados.
+
+**Cómo se observó** (07/12): `query Siete` (profundidad 7) pasaba la validación y se ejecutaba. No
+había ningún límite: una consulta de profundidad 100 generada con un bucle también se aceptaba.
+
+```graphql
+query Siete { pedido(id: "1") { mesa { pedidos { mesa { pedidos { mesa { pedidos { id } } } } } } } }
+```
+
+**Cómo se corrigió** (`src/graphql/seguridad.ts` y `servidor.ts`):
+
+```ts
+export const PROFUNDIDAD_MAXIMA = 6;
+export const reglasDeValidacion: ValidationRule[] = [depthLimit(PROFUNDIDAD_MAXIMA)];
+// servidor.ts
+validationRules: reglasDeValidacion,
+```
+
+La regla corre durante la **validación**, antes de ejecutar: ningún resolver ni consulta SQL se
+dispara. `graphql-depth-limit` cuenta los campos raíz como profundidad 0 e ignora los campos de
+introspección (`__…`). Su mensaje original incluye el nombre de la operación (`'Siete' exceeds
+maximum operation depth of 6`); `formatError` lo reemplaza con la tabla `TRADUCCIONES` por un
+mensaje fijo en castellano.
+
+**Antes y después** (Docker, 07/12):
+
+| Consulta | Antes | Después |
+|---|---|---|
+| `query Siete` (profundidad 7) | Se ejecutaba | HTTP 400, `GRAPHQL_VALIDATION_FAILED`, «La consulta supera la profundidad máxima permitida (6).» |
+| `query Seis` (profundidad 6) | Se ejecutaba | Se ejecuta |
+
+La consulta legítima más profunda del front (`pedidos { items { producto { variedad { nombre } } } }`)
+tiene profundidad 4.
+
+**Tests.** `tests/graphql/seguridad-profundidad.test.ts`: CA-1 a CA-7, incluidas la profundidad
+escondida en fragmentos, una mutación profunda que no crea pedidos, una consulta de profundidad 100
+rechazada en menos de 1 segundo y la introspección completa aceptada. Controles `GQL-03` y `GQL-04`.
+
+**Reflexión para un proyecto real.**
+
+- La profundidad no mide el costo: una consulta de profundidad 2 con 50 alias o listas enormes puede
+  ser más cara que una de profundidad 6. Por eso se complementa con el límite de alias (012) y de
+  costo (014).
+- El límite tiene que estar en el servidor y no en el front: el atacante no usa nuestro front.
+- Otra defensa es no exponer ciclos innecesarios en el esquema. Acá `Mesa.pedidos` se mantiene
+  porque lo usa el mozo, pero queda protegido por rol (spec 006 y falla 30).
