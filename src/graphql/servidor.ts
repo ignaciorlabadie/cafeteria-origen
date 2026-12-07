@@ -41,6 +41,9 @@ export function crearServidorGraphQL(opciones: OpcionesServidor = {}): ApolloSer
     // Falla 8: rechaza peticiones «simples» (formularios, text/plain) que un
     // sitio ajeno podría disparar. Se suma a verificarCsrf del TP4 (D2).
     csrfPrevention: true,
+    // Falla 29 (spec 015): una petición, una operación. Es el valor por defecto
+    // de Apollo 4, pero se escribe para que un cambio no lo habilite en silencio.
+    allowBatchedHttpRequests: false,
     // Fallas 21–22: nunca enviar el stack, tampoco en desarrollo (D4).
     includeStacktraceInErrorResponses: false,
     formatError,

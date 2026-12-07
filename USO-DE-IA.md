@@ -15,6 +15,8 @@ entradas, y al menos 2 sobre las fallas 25 a 32.
 | 3 | 07/12 | Ignacio · Claude Code | Fase 0 | Tests que no corrían dentro del contenedor |
 | 4 | 07/12 | Ignacio · Claude Code | 001 | SDL vacío por finales de línea CRLF |
 | 5 | 07/12 | Ignacio · Claude Code | 001 | Un test que agregaba un requisito que la spec no tenía |
+| 6 | 07/12 | Ignacio · Claude Code | 001 → 015 (falla 29) | `formatError` trataba un error del cliente como error interno |
+| 7 | 07/12 | Ignacio · Claude Code | 013 (falla 27) | Expresión regular rota al generar código con un script |
 
 ---
 
@@ -77,6 +79,39 @@ entradas, y al menos 2 sobre las fallas 25 a 32.
   commit en rojo.
 - **Cómo se corrigió**: se quitó el test. Si el grupo quiere ese comportamiento, primero se agrega a
   la spec como criterio nuevo.
+
+## 6. `formatError` trataba un error del cliente como error interno
+
+- **Qué se pidió**: en la 001, un `formatError` con lista blanca de códigos: los esperados pasan, el
+  resto se oculta como `INTERNAL_SERVER_ERROR`.
+- **Qué devolvió**: una lista blanca con los cinco códigos del dominio más
+  `GRAPHQL_PARSE_FAILED`, `GRAPHQL_VALIDATION_FAILED` y `BAD_REQUEST`.
+- **Qué estaba mal**: faltaba `OPERATION_RESOLUTION_FAILURE`, el código que usa Apollo cuando el
+  documento tiene varias operaciones y no se indica `operationName`. Un error del cliente se
+  registraba en el log como «error inesperado» y el cliente recibía «Error interno del servidor.».
+  No filtraba datos (falló hacia el lado seguro), pero confunde al cliente, ensucia el log y esconde
+  errores reales entre falsos.
+- **Cómo se detectó**: al escribir la spec 015 (falla 29), midiendo con `curl` contra la app en
+  Docker los casos límite del batching: `query A … query B …` sin `operationName`.
+- **Cómo se corrigió**: se agregó como CA-5 de la 015 en un commit propio
+  (`spec: 015 corregir CA-5`). El test en rojo verifica el 400, el código `BAD_REQUEST`, el mensaje
+  en castellano y que no se llame a `console.error`. En `formatError`, `ERRORES_DE_PETICION`
+  convierte ese código en `BAD_REQUEST` con mensaje propio, sin sumar códigos de Apollo a la lista
+  blanca.
+
+## 7. Expresión regular rota al generar código con un script
+
+- **Qué se pidió**: implementar la spec 013 (traducir el mensaje de `graphql-depth-limit`).
+- **Qué devolvió**: el agente escribió el cambio con un script de Node dentro de un heredoc de bash, y
+  la barra de `/exceeds maximum operation depth of \d+$/` se perdió: quedó `d+`.
+- **Qué estaba mal**: la expresión ya no coincidía con el mensaje real, así que el error se enviaba
+  sin traducir y con el nombre de la operación del cliente (contra FR-003 de la spec).
+- **Cómo se detectó**: por el test. CA-1 (que compara el mensaje exacto) siguió en rojo después de la
+  implementación; el agente miró el diff en lugar de asumir que estaba bien.
+- **Cómo se corrigió**: se corrigió la expresión con una edición directa del archivo antes del commit
+  verde. Al escribir esta misma entrada con el mismo método, la barra volvió a perderse; se corrigió
+  igual. Lección: un test que compara el mensaje exacto atrapa lo que un `toContain` o una revisión
+  rápida dejan pasar, y el texto con barras invertidas se edita directamente, no dentro de un heredoc.
 
 ---
 

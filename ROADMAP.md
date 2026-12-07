@@ -81,7 +81,7 @@ Al cerrar la fase: migrar `tests/{productos,pedidos,auth,reportes}.test.ts` a `/
 | 012-alias-rate | 26 | Límite de alias + rate limit por intento de login | ⬜ Después de la 008 | — |
 | 013-profundidad | 27 | Profundidad máxima 6 | 🚧 Implementada, PR en revisión | Ignacio |
 | 014-costo | 28 | Límite de costo + `limit` máximo | ⬜ Después de la 002 y la 006 | — |
-| 015-batching | 29 | Batching deshabilitado (o máx. 5) | 📝 Spec en revisión | Ignacio |
+| 015-batching | 29 | Batching deshabilitado (o máx. 5) | 🚧 Implementada, PR en revisión | Ignacio |
 | 016-auth-campo | 30 | Rol controlado en `Mesa.pedidos` y campos sensibles | ⬜ Después de la 006 | — |
 | 017-sugerencias | 31 | Sin "Did you mean" en producción | 📝 Spec en revisión | Ignacio |
 | 018-tamano | 32 | Body máximo 100 KB | 📝 Spec en revisión | Ignacio |
@@ -106,7 +106,7 @@ Además: migrar `tests/seguridad*.test.ts` a GraphQL y ampliar `scripts/check-se
 | Reflexión por falla 25–32 | `SEGURIDAD-GRAPHQL.md` | ⬜ |
 | Ganancias y pérdidas de la migración | `REST-VS-GRAPHQL.md` | ⬜ |
 | Bitácora (≥5 entradas, ≥2 sobre 25–32) — se completa durante todo el TP | `USO-DE-IA.md` | ⬜ |
-| ≥3 sesiones exportadas (spec, TDD, seguridad) | `docs/sesiones/` | ⬜ |
+| ≥3 sesiones exportadas (spec, TDD, seguridad) | `docs/sesiones/` | 🚧 2 de 3 (01 spec, 02 TDD y seguridad) |
 | Video 3–5 min | link en `README.md` | ⬜ |
 | PR final `dev` → `main` | — | ⬜ |
 
