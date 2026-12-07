@@ -17,6 +17,7 @@ entradas, y al menos 2 sobre las fallas 25 a 32.
 | 5 | 07/12 | Ignacio · Claude Code | 001 | Un test que agregaba un requisito que la spec no tenía |
 | 6 | 07/12 | Ignacio · Claude Code | 001 → 015 (falla 29) | `formatError` trataba un error del cliente como error interno |
 | 7 | 07/12 | Ignacio · Claude Code | 013 (falla 27) | Expresión regular rota al generar código con un script |
+| 8 | 07/12 | Ignacio · Claude Code | 001 → 017 (fallas 5–7 y 31) | `formatError` dejaba pasar mensajes que repiten la entrada |
 
 ---
 
@@ -113,20 +114,36 @@ entradas, y al menos 2 sobre las fallas 25 a 32.
   igual. Lección: un test que compara el mensaje exacto atrapa lo que un `toContain` o una revisión
   rápida dejan pasar, y el texto con barras invertidas se edita directamente, no dentro de un heredoc.
 
+## 8. `formatError` dejaba pasar mensajes que repiten la entrada (fallas 5–7 y 31)
+
+- **Qué se pidió**: en la 001, que los errores esperados (`BAD_USER_INPUT`, etc.) lleguen al cliente
+  con su mensaje y su código.
+- **Qué devolvió**: una lista blanca por **código**: todo error con un código esperado pasaba con su
+  mensaje original.
+- **Qué estaba mal**: Apollo y graphql también usan esos códigos para sus propios errores de
+  coerción, y esos mensajes repiten el valor que mandó el cliente, en inglés. Medido el 07/12 en
+  Docker:
+
+  ```text
+  Variable "$f" got invalid value "<b>X</b>" at "f.tipo"; Value "<b>X</b>" does not exist in "TipoProducto" enum.
+  Int cannot represent non-integer value: "<img src=x onerror=alert(1)>"
+  ```
+
+  Viola la regla del TP4 de no reflejar la entrada (fallas 5–7). No era explotable con nuestro front
+  (muestra los mensajes con `textContent`), pero sí con cualquier cliente que use `innerHTML`.
+  Además, en producción los errores de validación sugerían nombres del esquema («Did you mean…?»,
+  falla 31) aunque la introspección estuviera cerrada.
+- **Cómo se detectó**: midiendo con `curl` contra la app en Docker, con valores con HTML, antes de
+  escribir la spec 017. El agente lo anotó como pendiente en lugar de corregirlo sin spec.
+- **Cómo se corrigió**: spec 017 (CA-6 a CA-8). `formatError` pasó a ser
+  `crearFormatError(entorno)` y decide el mensaje por código **y** contenido: los errores de coerción
+  de variables (`BAD_USER_INPUT` sin `path`, que solo genera Apollo) y de literales responden un
+  mensaje fijo en todos los entornos; los `BAD_USER_INPUT` de los resolvers (con `path`) conservan el
+  suyo. Lección: una lista blanca por código no alcanza cuando el código lo comparten la librería y
+  nuestro dominio.
+
 ---
 
 ## Pendientes detectados (todavía sin entrada)
 
-- **Mensajes que reflejan la entrada (fallas 5–7).** Los errores de coerción de variables de Apollo
-  (`BAD_USER_INPUT`) incluyen el valor que mandó el usuario, en inglés. Verificado el 07/12 contra la
-  app en Docker, mandando `{"u": {"x": "<img src=x onerror=alert(1)>"}}` a `login`:
-
-  ```text
-  Variable "$u" got invalid value { x: "<img src=x onerror=alert(1)>" }; String cannot represent ...
-  ```
-
-  `formatError` lo deja pasar porque `BAD_USER_INPUT` es un código esperado. El enunciado exige que
-  `errors[].message` no refleje la entrada sin escapar. Hoy no es explotable (el front de la spec 019
-  muestra los mensajes con `textContent`), pero viola la regla y el mensaje no está en castellano.
-  Propuesta: agregarlo a la spec 017 (o a una enmienda de la 001) con un criterio que reemplace esos
-  mensajes por uno fijo, por ejemplo «El valor de una variable no es válido.».
+Ninguno por ahora.
