@@ -1,0 +1,119 @@
+# Roadmap — TP Final: Cafetería Origen de REST a GraphQL
+
+> Único lugar para saber en qué fase está el trabajo y qué sigue.
+> Si una tarea no está en `specs/NNN-nombre/spec.md`, no se implementa.
+>
+> Entrega: **21/12/2026** · Herramienta SDD: **Spec-Kit** · Última actualización: 07/12/2026
+
+## Cómo trabaja el equipo
+
+1. Buscar en este roadmap la primera spec `🚧` o `⬜` asignada.
+2. Crear la rama `feature/NNN-nombre` desde `dev`.
+3. Seguir el ciclo, sin excepciones y en commits separados:
+   ```text
+   spec: NNN nombre              (spec.md, plan.md, tasks.md — se aprueba en PR antes de implementar)
+   test: NNN nombre (rojo)       (tests que nombran sus criterios: "CA-3: rechaza cantidad 0 con BAD_USER_INPUT")
+   feat: NNN nombre (verde)
+   refactor: NNN nombre          (solo si hace falta)
+   ```
+4. Antes de abrir el PR:
+   ```bash
+   npm run typecheck && npm test && npm run test:seguridad && npm run check:security
+   ```
+5. PR a `dev`, revisado por **otro integrante**. Los commits del agente llevan `Co-Authored-By`.
+6. El agente **no modifica un test para que pase**: si un test está mal, primero se corrige la spec en un commit propio.
+
+Reglas completas: `AGENTS.md`.
+
+## Estado de fases
+
+| Fase | Fechas | Alcance | Estado |
+|---|---|---|---|
+| 0 · Infraestructura | 07–09/12 | Spec-Kit, AGENTS.md, deps, Vitest + PGlite, contador de queries, CI sin Docker | 🚧 En curso (`chore/000-infra`) |
+| 1 · Esquema base | 09–10/12 | SDL, codegen, contexto, errores, `formatError`, `/graphql` montado | ⬜ |
+| 2 · Funcionalidades | 10–15/12 | Specs 002–010 | ⬜ |
+| 3 · Seguridad GraphQL | 14–17/12 | Fallas 25–32 (specs 011–018) + batería TP4 migrada | ⬜ |
+| 4 · Front | 15–18/12 | `graphql.js`, `barra.html`, admin, E2E Playwright | ⬜ |
+| 5 · Cierre | 18–21/12 | Documentación, bitácora, sesiones, video, `dev` → `main` | ⬜ |
+
+## Fase 0 — Infraestructura
+
+| Paso | Estado |
+|---|---|
+| Verificar TP4 en verde (Docker): `npm test` 28/28, `test:seguridad` 29/29, `check:security` 37/37 | ✅ 07/12 |
+| Medir con DevTools las peticiones de la pantalla de pedidos **con REST** (para `REST-VS-GRAPHQL.md`) | ⬜ |
+| `chore(sdd)`: inicializar Spec-Kit (`.specify/`, constitución) | ⬜ |
+| `docs`: `AGENTS.md` | ⬜ |
+| `chore(deps)`: Apollo Server 4, graphql 16, dataloader, zod, graphql-depth-limit, codegen, vitest, PGlite, Playwright (versiones fijas) | ⬜ |
+| `test(infra)` (rojo) → `feat(infra)` (verde): Vitest + driver PGlite con contador de consultas | ⬜ |
+| CI sin Docker: typecheck, `npm test`, `test:seguridad`, `check:security` | ⬜ |
+| Exportar sesión del agente a `docs/sesiones/` | ⬜ |
+
+## Fase 1 — Esquema base (bloqueante)
+
+| Spec | Contenido | Estado | Dueño |
+|---|---|---|---|
+| 001-esquema-base | `schema.graphql`, codegen, `contexto.ts`, helpers de error y de rol, `formatError`, `expressMiddleware` en `POST /graphql`, `csrfPrevention`, `resetear`/`sembrar` solo en test, harness `executeOperation` | ⬜ | — |
+
+## Fase 2 — Funcionalidades
+
+| Spec | Contenido | Estado | Dueño |
+|---|---|---|---|
+| 002-catalogo | `productos(filtro)` parametrizado, `producto(id)` → null | ⬜ | A |
+| 003-precio-dominio | `precio` desde `calcularPrecio()` (expreso mediano Colombia = 7360) | ⬜ | A |
+| 004-crear-pedido | Tabla `mesas` + `pedidos.mesa_id`, 1–20 ítems × cantidad 1–20, total en API, `PENDIENTE` | ⬜ | B |
+| 005-seguir-pedido | `pedido(id)` público | ⬜ | B |
+| 006-cola-transiciones | `pedidos(...)`, `cambiarEstadoPedido`, máquina de estados, migración de estados | ⬜ | C |
+| 007-resenas | `resenas`, `crearResena` (sesión, 1–500, puntaje 1–5) | ⬜ | C |
+| 008-sesion | `login`, `logout`, `yo`, mismo mensaje de error, rate limit por intento | ⬜ | D |
+| 009-administracion | `usuarios`, `cambiarRol` (no a sí mismo), `reportePorOrigen`, `probarConexion` | ⬜ | D |
+| 010-dataloader | `loaders.ts` + test que cuenta SQL (20 pedidos con productos y mesas) | ⬜ | A/B |
+
+Al cerrar la fase: migrar `tests/{productos,pedidos,auth,reportes}.test.ts` a `/graphql` y eliminar `src/routes/*.routes.ts` (salvo subida de imágenes y `/api/salud`). Todo test eliminado se justifica en el PR.
+
+## Fase 3 — Seguridad GraphQL
+
+| Spec | Falla | Corrección | Estado | Dueño |
+|---|---|---|---|---|
+| 011-introspeccion | 25 | `introspection: false` y sin landing page en producción | ⬜ | — |
+| 012-alias-rate | 26 | Límite de alias + rate limit por intento de login | ⬜ | — |
+| 013-profundidad | 27 | Profundidad máxima 6 | ⬜ | — |
+| 014-costo | 28 | Límite de costo + `limit` máximo | ⬜ | — |
+| 015-batching | 29 | Batching deshabilitado (o máx. 5) | ⬜ | — |
+| 016-auth-campo | 30 | Rol controlado en `Mesa.pedidos` y campos sensibles | ⬜ | — |
+| 017-sugerencias | 31 | Sin "Did you mean" en producción | ⬜ | — |
+| 018-tamano | 32 | Body máximo 100 KB | ⬜ | — |
+
+Además: migrar `tests/seguridad*.test.ts` a GraphQL y ampliar `scripts/check-security.ts`.
+
+## Fase 4 — Front
+
+| Spec | Contenido | Estado | Dueño |
+|---|---|---|---|
+| 019-front-cliente | `public/js/graphql.js` (`consultar`), migrar `app.js` | ⬜ | — |
+| 020-barra | `barra.html`: cola en una consulta, avanzar estado, polling 10 s | ⬜ | — |
+| 021-front-admin | Migrar `admin.js` (imágenes siguen por REST) | ⬜ | — |
+| 022-e2e | Playwright: cliente envía pedido; barista lo pasa a LISTO | ⬜ | — |
+| (opcional) | Menú de mesa React del TP3 con MSW GraphQL (+10) | ⬜ | — |
+
+## Fase 5 — Cierre
+
+| Entregable | Archivo | Estado |
+|---|---|---|
+| README (levantar, tests por nivel, esquema, ejemplos, SDD, video) | `README.md` | ⬜ |
+| Reflexión por falla 25–32 | `SEGURIDAD-GRAPHQL.md` | ⬜ |
+| Ganancias y pérdidas de la migración | `REST-VS-GRAPHQL.md` | ⬜ |
+| Bitácora (≥5 entradas, ≥2 sobre 25–32) — se completa durante todo el TP | `USO-DE-IA.md` | ⬜ |
+| ≥3 sesiones exportadas (spec, TDD, seguridad) | `docs/sesiones/` | ⬜ |
+| Video 3–5 min | link en `README.md` | ⬜ |
+| PR final `dev` → `main` | — | ⬜ |
+
+## Brechas de dominio detectadas (se resuelven en su spec)
+
+- No existe la tabla `mesas` y `pedidos.mesa` es `TEXT` → **004**.
+- Los estados actuales (`'abierto'`, …) no coinciden con `EstadoPedido` → **006**.
+- `productos.tipo` (`espresso|filtrado|pasteleria`) → enum `EXPRESO|FILTRADO|PASTELERIA`; `variedad` = origen → **002**.
+- `comentarios.calificacion` → `Resena.puntaje`; el autor sale de la sesión → **007**.
+- Roles en minúscula → enum `Rol` → **008/009**.
+- `reportePorOrigen(desde, hasta)` no existe en `reportes.service.ts` → **009**.
+- `/api/_diagnostico` (`debug.routes.ts`) no tiene equivalente GraphQL (fallas 21–22) → se elimina en el cierre de la Fase 2.
