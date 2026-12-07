@@ -55,10 +55,10 @@ cookie recibida.
 - **CA-8**: **Dado** 5 intentos fallidos seguidos contra la misma cuenta, **cuando** se hace el
   sexto (aunque la contraseña sea correcta), **entonces** recibe `TOO_MANY_REQUESTS` con
   «Demasiados intentos. Probá de nuevo en unos minutos.» y no se crea sesión.
-- **CA-9**: **Dado** una sola petición con 10 alias de `login` a la misma cuenta con contraseñas
+- **CA-9**: **Dado** una sola petición con 6 alias de `login` a la misma cuenta con contraseñas
   distintas (`a1: login(…) a2: login(…) …`), **cuando** se ejecuta, **entonces** los 5 primeros
-  responden `UNAUTHENTICATED` y los 5 siguientes `TOO_MANY_REQUESTS`: cada alias cuenta como un
-  intento (falla 26).
+  responden `UNAUTHENTICATED` y el sexto `TOO_MANY_REQUESTS`: cada alias cuenta como un intento
+  (falla 26). Se usan 6 alias para quedar por debajo del límite de alias que fija la 012.
 - **CA-10**: **Dado** 5 intentos fallidos desde la misma IP contra cuentas distintas, **cuando** se
   hace el sexto contra otra cuenta, **entonces** recibe `TOO_MANY_REQUESTS` (límite por IP).
 - **CA-11**: **Dado** una cuenta con 3 intentos fallidos, **cuando** inicia sesión correctamente,

@@ -92,6 +92,10 @@ corre cada archivo en su propio proceso (`pool: 'forks'`).
 
 ## Riesgos
 
+- **Interacción con la 012**: el límite de alias por operación que fije la 012 tiene que ser de al
+  menos 6, o el test de CA-9 pasaría a fallar por validación. Si la 012 elige un límite menor,
+  primero corrige esta spec (`spec: 008 corregir CA-9`).
+
 - El cambio de `Contexto` rompe la compilación de `arnes.ts` hasta actualizarlo: se hace en el commit
   rojo junto con los tests.
 
