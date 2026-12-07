@@ -12,6 +12,7 @@ import reportesRoutes from './routes/reportes.routes';
 import comentariosRoutes from './routes/comentarios.routes';
 import adminRoutes from './routes/admin.routes';
 import debugRoutes from './routes/debug.routes';
+import { iniciarGraphQL } from './graphql/servidor';
 
 const app = express();
 
@@ -66,6 +67,16 @@ app.use('/api/reportes', reportesRoutes);
 app.use('/api/comentarios', comentariosRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/_diagnostico', debugRoutes);
+
+// --- API GraphQL (spec 001) ---------------------------------------------------
+// Va después de express.json y de verificarCsrf: /graphql NO está exento del
+// token anti-CSRF del TP4 (falla 8). Apollo arranca de forma asíncrona, así que
+// cada petición espera a que termine el arranque; `app` sigue siendo sincrónico.
+app.use('/graphql', (req, res, next) => {
+  iniciarGraphQL()
+    .then((middleware) => middleware(req, res, next))
+    .catch(next);
+});
 
 app.use('/api', rutaNoEncontrada);
 
