@@ -9,12 +9,12 @@
  * proceso con el resto de la suite, el bloqueo terminaría impediendo los
  * logins de los demás tests y los resultados serían inconsistentes.
  *
- * node --test ejecuta cada archivo en un proceso separado, así que este
+ * Vitest aísla cada archivo (módulos propios), así que este
  * archivo tiene su propio estado de rate limiting.
  * =============================================================================
  */
 
-import { test, before, after, describe } from 'node:test';
+import { test, beforeAll as before, afterAll as after, describe } from 'vitest';
 import assert from 'node:assert/strict';
 import request from 'supertest';
 
