@@ -1,6 +1,7 @@
 import { unwrapResolverError } from '@apollo/server/errors';
 import type { GraphQLFormattedError, ValidationRule } from 'graphql';
 import depthLimit from 'graphql-depth-limit';
+import type { ErrorRequestHandler } from 'express';
 
 import { CODIGOS_ESPERADOS } from './errores';
 
@@ -155,3 +156,27 @@ function formatearError(
 
 /** `formatError` del entorno del proceso; lo usan los tests de la 001 (spec 017, D2). */
 export const formatError: FormatError = crearFormatError(process.env.NODE_ENV ?? 'development');
+
+/** Falla 32 (spec 018): tamaño máximo del cuerpo de una petición a /graphql. */
+export const LIMITE_CUERPO_GRAPHQL = '100kb';
+
+/**
+ * Responde 413 en formato GraphQL cuando el parser de /graphql corta un cuerpo
+ * demasiado grande (spec 018, D1). Cualquier otro error sigue hacia el
+ * manejador de errores de la app.
+ */
+export const manejarCuerpoGrande: ErrorRequestHandler = (err: unknown, _req, res, next) => {
+  const tipo = typeof err === 'object' && err !== null && 'type' in err ? err.type : undefined;
+  if (tipo !== 'entity.too.large') {
+    next(err);
+    return;
+  }
+  res.status(413).json({
+    errors: [
+      {
+        message: 'La petición supera el tamaño máximo permitido (100 KB).',
+        extensions: { code: 'BAD_REQUEST' },
+      },
+    ],
+  });
+};

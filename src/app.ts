@@ -13,6 +13,7 @@ import comentariosRoutes from './routes/comentarios.routes';
 import adminRoutes from './routes/admin.routes';
 import debugRoutes from './routes/debug.routes';
 import { iniciarGraphQL } from './graphql/servidor';
+import { LIMITE_CUERPO_GRAPHQL, manejarCuerpoGrande } from './graphql/seguridad';
 
 const app = express();
 
@@ -41,6 +42,10 @@ app.use(
   })
 );
 
+// Falla 32 (spec 018): /graphql tiene su propio parser de 100 KB y va ANTES del
+// global; el global no vuelve a leer un cuerpo ya leído. Si el cuerpo es más
+// grande, responde 413 en formato GraphQL sin llegar a Apollo.
+app.use('/graphql', express.json({ limit: LIMITE_CUERPO_GRAPHQL }), manejarCuerpoGrande);
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
 

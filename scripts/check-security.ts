@@ -645,6 +645,26 @@ const CONTROLES: Control[] = [
     patron: /La consulta no es válida\./,
     critico: true,
   },
+  {
+    id: 'GQL-07',
+    categoria: 'GraphQL',
+    titulo: 'Parser de /graphql con límite propio (falla 32)',
+    detalle: "Registrar app.use('/graphql', express.json({ limit: LIMITE_CUERPO_GRAPHQL }), …) antes del parser global.",
+    tipo: 'presente',
+    archivos: ['src/app.ts'],
+    patron: /app\.use\(\s*'\/graphql',\s*express\.json\(\{\s*limit:\s*LIMITE_CUERPO_GRAPHQL/,
+    critico: true,
+  },
+  {
+    id: 'GQL-08',
+    categoria: 'GraphQL',
+    titulo: 'Cuerpo máximo de 100 KB en /graphql (falla 32)',
+    detalle: "Definir LIMITE_CUERPO_GRAPHQL = '100kb' en src/graphql/seguridad.ts.",
+    tipo: 'presente',
+    archivos: ['src/graphql/seguridad.ts'],
+    patron: /LIMITE_CUERPO_GRAPHQL\s*=\s*'100kb'/,
+    critico: true,
+  },
 ];
 
 /* ============================== evaluación ============================== */
