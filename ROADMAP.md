@@ -106,7 +106,7 @@ Además: migrar `tests/seguridad*.test.ts` a GraphQL y ampliar `scripts/check-se
 | Reflexión por falla 25–32 | `SEGURIDAD-GRAPHQL.md` | ⬜ |
 | Ganancias y pérdidas de la migración | `REST-VS-GRAPHQL.md` | ⬜ |
 | Bitácora (≥5 entradas, ≥2 sobre 25–32) — se completa durante todo el TP | `USO-DE-IA.md` | ⬜ |
-| ≥3 sesiones exportadas (spec, TDD, seguridad) | `docs/sesiones/` | ⬜ |
+| ≥3 sesiones exportadas (spec, TDD, seguridad) | `docs/sesiones/` | 🚧 2 de 3 (01 spec, 02 TDD y seguridad) |
 | Video 3–5 min | link en `README.md` | ⬜ |
 | PR final `dev` → `main` | — | ⬜ |
 
