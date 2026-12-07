@@ -62,9 +62,6 @@ function passwordInicial(usuario: UsuarioInicial): { valor: string; generada: bo
 }
 
 export async function inicializarBase(): Promise<void> {
-  // PGlite arranca sin tablas: se crean con el mismo DDL del compose.
-  await db.prepararEsquema();
-
   // --- Usuarios -------------------------------------------------------------
   for (const usuario of USUARIOS_INICIALES) {
     const { valor, generada } = passwordInicial(usuario);

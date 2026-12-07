@@ -1,4 +1,4 @@
-import { afterAll } from 'vitest';
+import { after } from 'node:test';
 import request from 'supertest';
 import bcrypt from 'bcryptjs';
 import app from '../src/app';
@@ -15,9 +15,9 @@ export type Agente = ReturnType<typeof request.agent>;
 type Cuerpo = Record<string, unknown>;
 
 // El pool de PostgreSQL mantiene clientes abiertos: sin cerrarlos, el proceso
-// de test queda esperando. También se cierra la instancia de PGlite.
-afterAll(async () => {
-  await db.cerrar();
+// de test queda esperando y la corrida tarda minutos. Se cierra al terminar.
+after(async () => {
+  await db.pool.end();
 });
 
 /**
@@ -150,10 +150,7 @@ export async function crearUsuarioDePrueba(username: string, password: string, r
   );
 
   const res = await login(agente(), username, password);
-  const { rows } = await db.query<{ id: number }>(
-    'SELECT id FROM usuarios WHERE username = $1',
-    [username]
-  );
+  const { rows } = await db.query('SELECT id FROM usuarios WHERE username = $1', [username]);
 
   const id: number | null = rows[0] ? rows[0].id : null;
   return { res, id, hash: usaHash };

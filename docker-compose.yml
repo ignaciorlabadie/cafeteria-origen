@@ -71,7 +71,6 @@ services:
       - ./src:/app/src
       - ./tests:/app/tests
       - ./scripts:/app/scripts
-      - ./docker/initdb:/app/docker/initdb:ro
       # El checklist de seguridad revisa también la configuración de Docker.
       - ./docker-compose.yml:/app/docker-compose.yml:ro
       - ./Dockerfile:/app/Dockerfile:ro
