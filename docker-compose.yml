@@ -78,6 +78,8 @@ services:
       - ./vitest.config.mts:/app/vitest.config.mts:ro
       # Esquema que los tests cargan en PGlite (base en memoria).
       - ./docker/initdb:/app/docker/initdb:ro
+      # Specs: el test de la spec 001 (CA-2) compara el esquema con el SDL de spec.md.
+      - ./specs:/app/specs:ro
       - ./uploads:/app/uploads
     networks:
       - red_origen

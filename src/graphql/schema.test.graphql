@@ -1,0 +1,7 @@
+# Solo existe con NODE_ENV=test: deja la base en un estado conocido para los E2E.
+# Nunca se carga en desarrollo ni en producción (CA-21).
+
+extend type Mutation {
+  resetear: Boolean!
+  sembrar: Boolean!
+}
