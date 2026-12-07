@@ -635,6 +635,16 @@ const CONTROLES: Control[] = [
     patron: /allowBatchedHttpRequests:\s*false/,
     critico: true,
   },
+  {
+    id: 'GQL-06',
+    categoria: 'GraphQL',
+    titulo: 'Sin sugerencias en producción ni mensajes que repiten la entrada (falla 31)',
+    detalle: 'formatError reemplaza los errores de validación y sintaxis por «La consulta no es válida.» en producción.',
+    tipo: 'presente',
+    archivos: ['src/graphql/seguridad.ts'],
+    patron: /La consulta no es válida\./,
+    critico: true,
+  },
 ];
 
 /* ============================== evaluación ============================== */
