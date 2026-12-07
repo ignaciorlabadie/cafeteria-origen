@@ -70,7 +70,8 @@ considerar el `limit` solicitado, no solo la cantidad de campos.
 
 - **Dado** la consulta de 20 pedidos de 010.
 - **Cuando** se ejecuta con el cálculo de costo.
-- **Entonces** sigue haciendo ≤ 6 consultas SQL.
+- **Entonces** sigue haciendo el mismo número exacto de consultas SQL que fija 010 (4 con
+  `executeOperation`, 5 por HTTP con sesión).
 
 ### CA-10 — Control estático
 
@@ -170,7 +171,11 @@ cortando las listas anidadas abusivas.
   `calcularPrecio()` (002), `catalogo.listar` aplica `offset`/`limit` con `slice` después de ese
   filtro. El catálogo es chico, así que no hace falta paginar en SQL.
 - `Mesa.pedidos` aplica `limit`/`offset` por mesa dentro del loader `pedidosPorMesa` (010), con
-  la clave `{ mesaId, estado, limit, offset }`.
+  la clave `{ mesaId, estado, limit, offset }`. Se amplía el `cacheKeyFn` de 010 a
+  `JSON.stringify([mesaId, estado ?? null, limit, offset])` y la función de lote agrupa por
+  `(estado, limit, offset)`. La paginación es **por mesa**, con
+  `ROW_NUMBER() OVER (PARTITION BY mesa_id ORDER BY creado_en, id)` filtrado entre `offset + 1` y
+  `offset + limit`, nunca con un `LIMIT` global sobre el lote.
 - El orden siempre incluye un desempate por `id` para que las páginas sean estables.
 
 ### Riesgos de seguridad

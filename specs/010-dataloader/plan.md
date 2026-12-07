@@ -2,48 +2,53 @@
 
 ## Enfoque
 
-Instanciar DataLoader por request y usarlos en los resolvers de relación. La prueba es un conteo
-de consultas con `contarConsultas()` sobre una consulta GraphQL que trae 20 pedidos completos.
+Instanciar los DataLoader por request y usarlos en los resolvers de relación. La prueba es un
+conteo exacto de consultas con `contarConsultas()` sobre una consulta GraphQL que trae N pedidos
+completos, comparando N = 2 con N = 20.
 
 ## Archivos
 
-| Archivo | Cambio |
-|---|---|
-| `src/graphql/loaders.ts` | `crearLoaders()` y los cuatro loaders |
-| `src/graphql/contexto.ts` | `loaders: crearLoaders()` por request |
-| `src/graphql/resolvers/pedido.ts` | `items`, `mesa` por loader |
-| `src/graphql/resolvers/item-pedido.ts` | `producto` por loader |
-| `src/graphql/resolvers/mesa.ts` | `pedidos` por loader |
-| `tests/graphql/dataloader.test.ts` | CA-1 a CA-8 |
-| `tests/graphql/http/n+1.test.ts` | CA-9 (Supertest, mismo proceso) |
-| `tests/graphql/helpers/pedidos.ts` | `crearPedidosDePrueba(n)` para generar 20 pedidos con ítems y mesa |
+| Archivo | Cambio | Commit |
+|---|---|---|
+| `tests/graphql/helpers/pedidos.ts` | `crearPedidosDePrueba(n)`: n pedidos con 2 ítems y mesa | test (rojo) |
+| `src/graphql/loaders.ts` | Esqueleto: interfaz `Loaders` y `crearLoaders()` que lanza "no implementado" | test (rojo) |
+| `tests/graphql/loaders.test.ts` | CA-2, CA-3, CA-5, CA-7 | test (rojo) |
+| `tests/graphql/dataloader.test.ts` | CA-1, CA-4, CA-6, CA-8 | test (rojo) |
+| `tests/graphql/http/n+1.test.ts` | CA-9 | test (rojo) |
+| `src/graphql/loaders.ts` | Implementación de los cuatro loaders | feat (verde) |
+| `src/graphql/contexto.ts` | `loaders: crearLoaders()` por request | feat (verde) |
+| `src/graphql/resolvers/pedido.ts` | `items` y `mesa` por loader; `clearAll()` en las mutaciones | feat (verde) |
+| `src/graphql/resolvers/item-pedido.ts` | `producto` por loader | feat (verde) |
+| `src/graphql/resolvers/mesa.ts` | `pedidos` por loader, después de `exigirRol` | feat (verde) |
 
 ## Cambios de esquema o datos
 
-Ninguno. Los 20 pedidos de CA-1 y CA-9 los genera `crearPedidosDePrueba(20)` en el test; el seed
-de `sembrar` (004) no alcanza.
+Ninguno. Los pedidos de CA-1 y CA-9 los genera `crearPedidosDePrueba(n)` en el test; el seed de
+`sembrar` (004) no alcanza.
 
 ## Estrategia de tests
 
-| Nivel | Archivo | Qué cubre |
-|---|---|---|
-| Unitario | `tests/loaders.test.ts` | CA-2, CA-3, CA-7 |
-| Integración | `tests/graphql/dataloader.test.ts` | CA-1, CA-5, CA-8 |
-| Integración | `tests/graphql/dataloader-aislamiento.test.ts` | CA-4, CA-6 |
-| Integración HTTP | `tests/graphql/http/n+1.test.ts` | CA-9 (conteo de consultas por `POST /graphql`) |
+| Nivel | Archivo | CA | Cómo |
+|---|---|---|---|
+| Unitario | `tests/graphql/loaders.test.ts` | CA-2, CA-3, CA-5, CA-7 | `crearLoaders()` directo + `contarConsultas()` |
+| Resolvers | `tests/graphql/dataloader.test.ts` | CA-1, CA-4, CA-6, CA-8 | `server.executeOperation` con contexto armado |
+| Integración HTTP | `tests/graphql/http/n+1.test.ts` | CA-9 | Supertest contra `POST /graphql`, mismo proceso |
 
-El test de CA-1 hace `reiniciarContador()`, ejecuta la consulta de 20 pedidos y compara
-`contarConsultas() <= 6`.
+- CA-1: `reiniciarContador()`, ejecutar la consulta, `expect(contarConsultas()).toBe(4)`; repetir
+  con 2 pedidos y comparar los dos conteos.
+- CA-9: igual, pero por HTTP y con presupuesto 5, porque cuenta la lectura de sesión.
+- CA-6: una operación con dos `crearPedido` con alias sobre la mesa 4; `b.mesa.pedidos` incluye
+  los dos ids.
 
 ## Riesgos
 
-- Instanciar loaders en el servidor (global) mezcla datos entre requests.
+- Instanciar los loaders en el servidor (globales) mezcla datos entre requests.
 - `DataLoader` con `cache: false` pierde la deduplicación; conviene caché por request.
-- `MySQL`/PGlite no soporta `ANY` igual: verificar con PGlite. Si falla, usar `IN ($1, $2, ...)`
-  generado con placeholders, nunca valores.
-- El conteo puede incluir la consulta de sesión del contexto; ajustar el presupuesto o excluirla.
-- CA-9 usa Supertest contra la app en el mismo proceso, así que lee `contarConsultas()` sin exponer
-  ningún hook por HTTP.
+- Una clave objeto sin `cacheKeyFn` no deduplica (`pedidosPorMesa`).
+- Si PGlite no infiere el tipo del array en `ANY($1)`, castear con `$1::int[]`. Nunca interpolar
+  valores.
+- Si el contexto agrega o quita una consulta (008), el presupuesto de CA-9 cambia: se corrige
+  primero la spec, en un commit propio, y después el test.
 
 ## Orden de commits
 
