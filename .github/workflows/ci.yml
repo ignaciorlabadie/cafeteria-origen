@@ -11,7 +11,35 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  # Verificaciones que exige AGENTS.md antes de cada PR. No necesitan Docker:
+  # los tests usan una base PGlite en memoria (tests/setup/pglite.ts).
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck (strict, sin any)
+        run: npm run typecheck
+
+      - name: Tests funcionales
+        run: npm test
+
+      - name: Batería de seguridad
+        run: npm run test:seguridad
+
+      - name: Checklist de seguridad
+        run: npm run check:security
+
+  # La app tiene que seguir levantando con docker compose (PostgreSQL real).
+  docker:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,9 +56,6 @@ jobs:
             sleep 2
           done
           exit 1
-
-      - name: Tests funcionales
-        run: docker compose exec -T app npm test
 
       - name: Logs si falla
         if: failure()

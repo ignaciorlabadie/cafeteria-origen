@@ -1,4 +1,4 @@
-import { after } from 'node:test';
+import { afterAll } from 'vitest';
 import request from 'supertest';
 import bcrypt from 'bcryptjs';
 import app from '../src/app';
@@ -14,10 +14,10 @@ export type Agente = ReturnType<typeof request.agent>;
 /** Cuerpo JSON de una petición. */
 type Cuerpo = Record<string, unknown>;
 
-// El pool de PostgreSQL mantiene clientes abiertos: sin cerrarlos, el proceso
-// de test queda esperando y la corrida tarda minutos. Se cierra al terminar.
-after(async () => {
-  await db.pool.end();
+// La conexión a la base (PostgreSQL o PGlite en memoria) se cierra al
+// terminar cada archivo de tests, para que el proceso no quede esperando.
+afterAll(async () => {
+  await db.cerrar();
 });
 
 /**
