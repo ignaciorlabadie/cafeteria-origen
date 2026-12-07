@@ -7,7 +7,7 @@ import type { RequestHandler } from 'express';
 
 import { crearContexto, type Contexto } from './contexto';
 import { crearResolvers } from './resolvers';
-import { formatError } from './seguridad';
+import { formatError, reglasDeValidacion } from './seguridad';
 
 /**
  * Servidor GraphQL (spec 001).
@@ -44,6 +44,8 @@ export function crearServidorGraphQL(opciones: OpcionesServidor = {}): ApolloSer
     // Fallas 21–22: nunca enviar el stack, tampoco en desarrollo (D4).
     includeStacktraceInErrorResponses: false,
     formatError,
+    // Falla 27 (spec 013): límite de profundidad antes de ejecutar.
+    validationRules: reglasDeValidacion,
     // Falla 25 (spec 011): en producción nadie descarga el esquema ni abre el
     // Sandbox. Se decide acá, explícitamente, y no por el valor por defecto de
     // Apollo (que mira el NODE_ENV del proceso).

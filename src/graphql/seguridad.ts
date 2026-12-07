@@ -1,5 +1,6 @@
 import { unwrapResolverError } from '@apollo/server/errors';
-import type { GraphQLFormattedError } from 'graphql';
+import type { GraphQLFormattedError, ValidationRule } from 'graphql';
+import depthLimit from 'graphql-depth-limit';
 
 import { CODIGOS_ESPERADOS } from './errores';
 
@@ -25,6 +26,31 @@ const CODIGOS_PUBLICOS = new Set<string>([
 
 const MENSAJE_INTERNO = 'Error interno del servidor.';
 
+/** Falla 27 (spec 013): niveles de anidamiento permitidos; los campos raíz valen 0. */
+export const PROFUNDIDAD_MAXIMA = 6;
+
+/**
+ * Reglas que se suman a la validación estándar de GraphQL. Se evalúan antes
+ * de ejecutar: una operación que no las cumple no llega a ningún resolver.
+ * Las specs 012 (alias) y 014 (costo) agregan las suyas acá.
+ */
+export const reglasDeValidacion: ValidationRule[] = [depthLimit(PROFUNDIDAD_MAXIMA)];
+
+/**
+ * Mensajes de las reglas de validación y de Apollo que se reemplazan por uno
+ * fijo en castellano. El original puede incluir el nombre de la operación.
+ */
+const TRADUCCIONES: ReadonlyArray<{ patron: RegExp; mensaje: string }> = [
+  {
+    patron: /exceeds maximum operation depth of \d+$/,
+    mensaje: `La consulta supera la profundidad máxima permitida (${PROFUNDIDAD_MAXIMA}).`,
+  },
+];
+
+function traducir(mensaje: string): string {
+  return TRADUCCIONES.find((t) => t.patron.test(mensaje))?.mensaje ?? mensaje;
+}
+
 /**
  * Formatea cada error antes de enviarlo (spec 001, D4).
  *
@@ -39,7 +65,7 @@ export function formatError(formateado: GraphQLFormattedError, error: unknown): 
 
   if (typeof codigo === 'string' && CODIGOS_PUBLICOS.has(codigo)) {
     return {
-      message: formateado.message,
+      message: traducir(formateado.message),
       ...(locations ? { locations } : {}),
       ...(path ? { path } : {}),
       extensions: { code: codigo },
