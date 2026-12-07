@@ -1,10 +1,10 @@
-import { test, beforeAll, describe } from 'vitest';
+import { test, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { agente, prepararBase, productoPorNombre } from './helpers';
 import type { ProductoConPrecio } from '../src/tipos';
 
 describe('Catálogo de productos', () => {
-  beforeAll(async () => {
+  before(async () => {
     await prepararBase();
   });
 

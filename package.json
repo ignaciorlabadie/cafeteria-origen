@@ -8,44 +8,29 @@
     "start": "node --import tsx src/server.ts",
     "dev": "node --import tsx --watch src/server.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run tests/productos.test.ts tests/pedidos.test.ts tests/auth.test.ts tests/reportes.test.ts",
-    "test:seguridad": "vitest run tests/seguridad.test.ts tests/seguridad-login.test.ts tests/seguridad-fuerza-bruta.test.ts",
-    "test:todo": "vitest run",
-    "test:coverage": "vitest run --coverage",
-    "test:e2e": "playwright test",
+    "test": "node --import tsx --test --test-concurrency=1 tests/productos.test.ts tests/pedidos.test.ts tests/auth.test.ts tests/reportes.test.ts",
+    "test:seguridad": "node --import tsx --test --test-concurrency=1 tests/seguridad.test.ts tests/seguridad-login.test.ts tests/seguridad-fuerza-bruta.test.ts",
+    "test:todo": "node --import tsx --test --test-concurrency=1 \"tests/*.test.ts\"",
     "check:security": "node --import tsx scripts/check-security.ts"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
-    "@apollo/server": "4.13.0",
-    "@electric-sql/pglite": "0.6.1",
     "bcryptjs": "^2.4.3",
-    "dataloader": "2.2.3",
     "express": "^4.19.2",
     "express-rate-limit": "^7.4.0",
-    "graphql": "16.15.0",
-    "graphql-depth-limit": "1.1.0",
     "helmet": "^7.1.0",
     "pg": "^8.12.0",
-    "tsx": "^4.19.2",
-    "zod": "3.25.76"
+    "tsx": "^4.19.2"
   },
   "devDependencies": {
-    "@graphql-codegen/cli": "8.0.0",
-    "@graphql-codegen/typescript": "7.0.1",
-    "@graphql-codegen/typescript-resolvers": "7.0.1",
-    "@playwright/test": "1.65.2",
     "@types/bcryptjs": "^2.4.6",
     "@types/express": "^4.17.21",
-    "@types/graphql-depth-limit": "1.1.6",
     "@types/node": "^22.10.0",
     "@types/pg": "^8.11.10",
     "@types/supertest": "^6.0.2",
-    "@vitest/coverage-v8": "5.1.2",
     "supertest": "^7.0.0",
-    "typescript": "^5.7.2",
-    "vitest": "5.1.2"
+    "typescript": "^5.7.2"
   }
 }
