@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { ApolloServer } from '@apollo/server';
 import { expressMiddleware } from '@apollo/server/express4';
+import { ApolloServerPluginLandingPageDisabled } from '@apollo/server/plugin/disabled';
 import type { RequestHandler } from 'express';
 
 import { crearContexto, type Contexto } from './contexto';
@@ -28,6 +29,7 @@ function leerSdl(archivo: string): string {
 export function crearServidorGraphQL(opciones: OpcionesServidor = {}): ApolloServer<Contexto> {
   const entorno = opciones.entorno ?? process.env.NODE_ENV ?? 'development';
   const esTest = entorno === 'test';
+  const esProduccion = entorno === 'production';
 
   const typeDefs = [leerSdl('schema.graphql')];
   // resetear y sembrar existen SOLO en test: fuera de test ni siquiera validan (CA-21).
@@ -42,6 +44,24 @@ export function crearServidorGraphQL(opciones: OpcionesServidor = {}): ApolloSer
     // Fallas 21–22: nunca enviar el stack, tampoco en desarrollo (D4).
     includeStacktraceInErrorResponses: false,
     formatError,
+    // Falla 25 (spec 011): en producción nadie descarga el esquema ni abre el
+    // Sandbox. Se decide acá, explícitamente, y no por el valor por defecto de
+    // Apollo (que mira el NODE_ENV del proceso).
+    introspection: !esProduccion,
+    plugins: esProduccion ? [ApolloServerPluginLandingPageDisabled()] : [],
+  });
+}
+
+/**
+ * Arranca un servidor para el entorno indicado y devuelve su middleware de
+ * Express. Lo usa la app y, en los tests, una app mínima con entorno de
+ * producción (spec 011, D2).
+ */
+export async function crearMiddlewareGraphQL(opciones: OpcionesServidor = {}): Promise<RequestHandler> {
+  const servidor = crearServidorGraphQL(opciones);
+  await servidor.start();
+  return expressMiddleware(servidor, {
+    context: async ({ req }) => crearContexto(req),
   });
 }
 
@@ -52,14 +72,6 @@ let arranque: Promise<RequestHandler> | null = null;
  * Las peticiones que lleguen mientras arranca esperan la misma promesa (D1).
  */
 export function iniciarGraphQL(): Promise<RequestHandler> {
-  if (!arranque) {
-    arranque = (async () => {
-      const servidor = crearServidorGraphQL();
-      await servidor.start();
-      return expressMiddleware(servidor, {
-        context: async ({ req }) => crearContexto(req),
-      });
-    })();
-  }
+  if (!arranque) arranque = crearMiddlewareGraphQL();
   return arranque;
 }
