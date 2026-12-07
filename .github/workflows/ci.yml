@@ -26,6 +26,11 @@ jobs:
       - name: Instalar dependencias
         run: npm ci --no-audit --no-fund
 
+      # El SDL es la única fuente de verdad: si alguien lo cambia sin regenerar
+      # los tipos, el CI falla (spec 001, CA-5).
+      - name: Tipos generados al día con el esquema
+        run: npm run codegen && git diff --exit-code src/graphql/generated
+
       - name: Typecheck (strict, sin any)
         run: npm run typecheck
 

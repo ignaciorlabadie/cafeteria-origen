@@ -30,7 +30,7 @@ Reglas completas: `AGENTS.md`.
 | Fase | Fechas | Alcance | Estado |
 |---|---|---|---|
 | 0 · Infraestructura | 07–09/12 | Spec-Kit, AGENTS.md, deps, Vitest + PGlite, contador de queries, CI sin Docker | ✅ Mergeada (PR #17) |
-| 1 · Esquema base | 09–10/12 | SDL, codegen, contexto, errores, `formatError`, `/graphql` montado | 🚧 Spec 001 en revisión |
+| 1 · Esquema base | 09–10/12 | SDL, codegen, contexto, errores, `formatError`, `/graphql` montado | 🚧 001 implementada, PR en revisión |
 | 2 · Funcionalidades | 10–15/12 | Specs 002–010 | ⬜ |
 | 3 · Seguridad GraphQL | 14–17/12 | Fallas 25–32 (specs 011–018) + batería TP4 migrada | ⬜ |
 | 4 · Front | 15–18/12 | `graphql.js`, `barra.html`, admin, E2E Playwright | ⬜ |
@@ -53,7 +53,7 @@ Reglas completas: `AGENTS.md`.
 
 | Spec | Contenido | Estado | Dueño |
 |---|---|---|---|
-| 001-esquema-base | `schema.graphql`, codegen, `contexto.ts`, helpers de error y de rol, `formatError`, `expressMiddleware` en `POST /graphql`, `csrfPrevention`, `resetear`/`sembrar` solo en test, harness `executeOperation` | 🚧 Spec en revisión | Ignacio |
+| 001-esquema-base | `schema.graphql`, codegen, `contexto.ts`, helpers de error y de rol, `formatError`, `expressMiddleware` en `POST /graphql`, `csrfPrevention`, `resetear`/`sembrar` solo en test, harness `executeOperation` | 🚧 Spec aprobada (#18) · implementación en PR | Ignacio |
 
 ## Fase 2 — Funcionalidades
 
