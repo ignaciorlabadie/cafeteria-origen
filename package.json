@@ -8,9 +8,9 @@
     "start": "node --import tsx src/server.ts",
     "dev": "node --import tsx --watch src/server.ts",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run tests/productos.test.ts tests/pedidos.test.ts tests/auth.test.ts tests/reportes.test.ts",
-    "test:seguridad": "vitest run tests/seguridad.test.ts tests/seguridad-login.test.ts tests/seguridad-fuerza-bruta.test.ts",
-    "test:todo": "vitest run",
+    "test": "vitest run --configLoader runner tests/productos.test.ts tests/pedidos.test.ts tests/auth.test.ts tests/reportes.test.ts",
+    "test:seguridad": "vitest run --configLoader runner tests/seguridad.test.ts tests/seguridad-login.test.ts tests/seguridad-fuerza-bruta.test.ts",
+    "test:todo": "vitest run --configLoader runner",
     "check:security": "node --import tsx scripts/check-security.ts"
   },
   "engines": {
