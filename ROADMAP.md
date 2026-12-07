@@ -79,7 +79,7 @@ Al cerrar la fase: migrar `tests/{productos,pedidos,auth,reportes}.test.ts` a `/
 |---|---|---|---|---|
 | 011-introspeccion | 25 | `introspection: false` y sin landing page en producción | 🚧 Implementada, PR en revisión | Ignacio |
 | 012-alias-rate | 26 | Límite de alias + rate limit por intento de login | ⬜ Después de la 008 | — |
-| 013-profundidad | 27 | Profundidad máxima 6 | 📝 Spec en revisión | Ignacio |
+| 013-profundidad | 27 | Profundidad máxima 6 | 🚧 Implementada, PR en revisión | Ignacio |
 | 014-costo | 28 | Límite de costo + `limit` máximo | ⬜ Después de la 002 y la 006 | — |
 | 015-batching | 29 | Batching deshabilitado (o máx. 5) | 📝 Spec en revisión | Ignacio |
 | 016-auth-campo | 30 | Rol controlado en `Mesa.pedidos` y campos sensibles | ⬜ Después de la 006 | — |
