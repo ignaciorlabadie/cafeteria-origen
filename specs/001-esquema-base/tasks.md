@@ -4,7 +4,7 @@ description: "Tareas de la spec 001 · Esquema base de la API GraphQL"
 
 # Tareas: 001 · Esquema base de la API GraphQL
 
-**Entrada**: `specs/001-esquema-base/` (spec.md, plan.md, research.md, data-model.md, contracts/)
+**Entrada**: `specs/001-esquema-base/` (spec.md y plan.md)
 
 **Tests**: obligatorios (constitución, principio II). Orden TDD estricto en dos commits:
 
@@ -25,7 +25,7 @@ spec en un commit propio (`spec: 001 corregir CA-n`).
 
 - [ ] T001 Agregar el script `"codegen": "graphql-codegen --config codegen.ts"` en `package.json`
 - [ ] T002 Agregar `tests/graphql/errores.test.ts tests/graphql/seguridad.test.ts tests/graphql/esquema.test.ts tests/graphql/http.test.ts` al script `test` de `package.json`
-- [ ] T003 [P] Copiar el contrato a `src/graphql/schema.graphql` y `src/graphql/schema.test.graphql` (idénticos a `specs/001-esquema-base/contracts/`)
+- [ ] T003 [P] Copiar el contrato a `src/graphql/schema.graphql` y `src/graphql/schema.test.graphql` (con el SDL de `spec.md`, sección *Contrato*)
 
 ---
 
@@ -33,10 +33,10 @@ spec en un commit propio (`spec: 001 corregir CA-n`).
 
 **Objetivo**: un test por criterio, con el nombre empezando por su `CA-n`. Ninguno puede pasar antes de la fase 3.
 
-- [ ] T004 [P] Crear el arnés `tests/graphql/arnes.ts`: `ejecutar(operacion, variables, perfil)` con `server.executeOperation` y los perfiles de `data-model.md` (sección *Perfiles de prueba*); usa `crearServidorGraphQL()` de `src/graphql/servidor.ts`
+- [ ] T004 [P] Crear el arnés `tests/graphql/arnes.ts`: `ejecutar(operacion, variables, perfil)` con `server.executeOperation` y los perfiles de `plan.md` (sección *Modelo*, perfiles del arnés); usa `crearServidorGraphQL()` de `src/graphql/servidor.ts`
 - [ ] T005 [P] [US2] Tests unitarios del control de roles en `tests/graphql/errores.test.ts`: **CA-8** (sin sesión → `UNAUTHENTICATED`, mensaje «Necesitás iniciar sesión.»), **CA-9** (cliente pide `ADMIN` → `FORBIDDEN`), **CA-10** (admin pasa y recibe su usuario)
 - [ ] T006 [P] [US3] Tests unitarios de `formatError` en `tests/graphql/seguridad.test.ts`: **CA-11** (cada uno de los cinco códigos esperados conserva mensaje y código), **CA-12** (error con SQL en el mensaje → `INTERNAL_SERVER_ERROR`, «Error interno del servidor.», sin `stacktrace` ni texto original), **CA-13** (el detalle se registra con `console.error`, espiado con `vi.spyOn`)
-- [ ] T007 [P] [US1] Tests de esquema en `tests/graphql/esquema.test.ts`: **CA-2** (el esquema publicado contiene todos los tipos, enums, inputs y campos de `contracts/schema.graphql` con la misma nulabilidad, comparando con `buildSchema` del contrato), **CA-4** (campo inexistente → `GRAPHQL_VALIDATION_FAILED`)
+- [ ] T007 [P] [US1] Tests de esquema en `tests/graphql/esquema.test.ts`: **CA-2** (el esquema publicado contiene todos los tipos, enums, inputs y campos del contrato de `spec.md` con la misma nulabilidad; el test lee el primer bloque ```graphql de `specs/001-esquema-base/spec.md`, lo construye con `buildSchema` y lo compara campo por campo con el esquema del servidor), **CA-4** (campo inexistente → `GRAPHQL_VALIDATION_FAILED`)
 - [ ] T008 [P] [US3] En `tests/graphql/esquema.test.ts`: **CA-14** (`productos` y `login` → `NOT_IMPLEMENTED`, mensaje «Esta operación todavía no está disponible.», sin `stacktrace`)
 - [ ] T009 [P] [US5] En `tests/graphql/esquema.test.ts`: **CA-19** (`resetear` borra pedidos, ítems y reseñas; devuelve `true`), **CA-20** (`sembrar` deja 20 productos; dos veces no duplica), **CA-21** (con `NODE_ENV=development` el servidor creado no acepta `resetear` ni `sembrar`: `GRAPHQL_VALIDATION_FAILED`)
 - [ ] T010 [P] [US6] En `tests/graphql/esquema.test.ts`: **CA-22** (`yo` con anónimo, cliente, barista y admin → `null`, `CLIENTE`, `BARISTA`, `ADMIN`)
@@ -52,29 +52,29 @@ spec en un commit propio (`spec: 001 corregir CA-n`).
 
 ## Fase 3: Fundacional (bloquea todas las historias)
 
-- [ ] T016 Crear `codegen.ts` según research.md D6 (schema + schema.test, salida `src/graphql/generated/tipos.ts`, `contextType`, `mappers` de `Usuario` a `UsuarioSesion`, `useTypeImports`, `strictScalars`, `ID: string`)
-- [ ] T017 Crear `src/graphql/contexto.ts`: tipo `Contexto` y `crearContexto(req)` según `data-model.md` (Contexto.usuario, Contexto.loaders)
+- [ ] T016 Crear `codegen.ts` según plan.md, D6 (schema + schema.test, salida `src/graphql/generated/tipos.ts`, `contextType`, `mappers` de `Usuario` a `UsuarioSesion`, `useTypeImports`, `strictScalars`, `ID: string`)
+- [ ] T017 Crear `src/graphql/contexto.ts`: tipo `Contexto` y `crearContexto(req)` según `plan.md` (sección *Modelo*, Contexto)
 - [ ] T018 Correr `npm run codegen` y versionar `src/graphql/generated/tipos.ts`
 
 ---
 
 ## Fase 4: US3 · Errores claros sin detalles internos (P1)
 
-- [ ] T019 [P] [US3] Crear `src/graphql/errores.ts` con los constructores por código de `data-model.md` (Error esperado.código, Error esperado.mensaje) — cubre CA-11
-- [ ] T020 [P] [US3] Crear `src/graphql/seguridad.ts` con `formatError` y la lista blanca de research.md D4 — cubre CA-11, CA-12, CA-13
+- [ ] T019 [P] [US3] Crear `src/graphql/errores.ts` con los constructores por código de `plan.md` (sección *Modelo*, errores esperados) — cubre CA-11
+- [ ] T020 [P] [US3] Crear `src/graphql/seguridad.ts` con `formatError` y la lista blanca de plan.md, D4 — cubre CA-11, CA-12, CA-13
 
 ## Fase 5: US2 · Usuario de la sesión en cada operación (P1)
 
-- [ ] T021 [US2] Agregar `requiereRol(contexto, ...roles)` en `src/graphql/errores.ts` (research.md D5) — cubre CA-8, CA-9, CA-10
-- [ ] T022 [P] [US2] Crear `src/graphql/resolvers/Usuario.ts` con el mapeo de `data-model.md` (Usuario.id, Usuario.usuario, Usuario.rol)
+- [ ] T021 [US2] Agregar `requiereRol(contexto, ...roles)` en `src/graphql/errores.ts` (plan.md, D5) — cubre CA-8, CA-9, CA-10
+- [ ] T022 [P] [US2] Crear `src/graphql/resolvers/Usuario.ts` con el mapeo de `plan.md` (sección *Modelo*, `UsuarioSesion` → `Usuario`)
 - [ ] T023 [P] [US2] Crear `src/graphql/resolvers/Query.ts` con `yo` — cubre CA-6, CA-7, CA-22
 
 ## Fase 6: US1 · Endpoint único tipado (P1)
 
-- [ ] T024 [US1] Crear `src/graphql/resolvers/pendientes.ts` (research.md D8) — cubre CA-14
+- [ ] T024 [US1] Crear `src/graphql/resolvers/pendientes.ts` (plan.md, D8) — cubre CA-14
 - [ ] T025 [US1] Crear `src/graphql/resolvers/index.ts` que une Query, Usuario y pendientes (y Test solo en test)
-- [ ] T026 [US1] Crear `src/graphql/servidor.ts` con `crearServidorGraphQL()` e `iniciarGraphQL()` (plan.md, *Diseño por componente* 1) — cubre CA-1, CA-2, CA-3, CA-4
-- [ ] T027 [US1] Montar `/graphql` en `src/app.ts` con el middleware diferido después de `verificarCsrf` y antes de `rutaNoEncontrada` (research.md D1, D2) — cubre CA-1, CA-3
+- [ ] T026 [US1] Crear `src/graphql/servidor.ts` con `crearServidorGraphQL()` e `iniciarGraphQL()` (plan.md, D1 a D4) — cubre CA-1, CA-2, CA-3, CA-4
+- [ ] T027 [US1] Montar `/graphql` en `src/app.ts` con el middleware diferido después de `verificarCsrf` y antes de `rutaNoEncontrada` (plan.md, D1 y D2) — cubre CA-1, CA-3
 
 ## Fase 7: US4 · CSRF (P2)
 
@@ -82,7 +82,7 @@ spec en un commit propio (`spec: 001 corregir CA-n`).
 
 ## Fase 8: US5 · Datos de test (P2)
 
-- [ ] T029 [US5] Crear `src/graphql/resolvers/Test.ts` con `resetear` y `sembrar` (research.md D7) e incluirlo solo con `NODE_ENV=test` en `servidor.ts` — cubre CA-19, CA-20, CA-21
+- [ ] T029 [US5] Crear `src/graphql/resolvers/Test.ts` con `resetear` y `sembrar` (plan.md, D7) e incluirlo solo con `NODE_ENV=test` en `servidor.ts` — cubre CA-19, CA-20, CA-21
 
 ## Fase 9: US6 y US7 · Arnés y compatibilidad (P3 / P1)
 
@@ -95,7 +95,7 @@ spec en un commit propio (`spec: 001 corregir CA-n`).
 ## Fase 10: Cierre
 
 - [ ] T033 Agregar a `.github/workflows/ci.yml` el paso `npm run codegen && git diff --exit-code src/graphql/generated` — cubre CA-5
-- [ ] T034 [P] Correr la guía de `quickstart.md` contra Docker (curl y navegador)
+- [ ] T034 [P] Correr la verificación manual de `plan.md` contra Docker (curl y navegador)
 - [ ] T035 [P] Marcar 001 como hecha en `ROADMAP.md` y registrar en `USO-DE-IA.md` cualquier error del agente detectado
 - [ ] T036 `refactor: 001 esquema base` solo si hace falta, con todo en verde
 

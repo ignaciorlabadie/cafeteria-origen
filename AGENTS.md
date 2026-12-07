@@ -42,6 +42,12 @@ de dominio, commits y documentación.
    `/speckit.tasks`. En Claude Code se invocan como `/speckit-specify`, `/speckit-plan`, etc.
 2. La spec incluye criterios `CA-n` (*Dado / Cuando / Entonces*), el fragmento de SDL, los errores con
    `extensions.code`, el diseño y tareas chicas con su test.
+   **Cada spec tiene solo tres archivos**: `spec.md` (qué y por qué: historias, `CA-n`, SDL, errores,
+   riesgos), `plan.md` (cómo: estructura, decisiones, modelo, riesgos y verificación) y `tasks.md`
+   (tareas con el `CA-n` y el test que cubre cada una). `/speckit.plan` genera además
+   `research.md`, `data-model.md`, `quickstart.md`, `contracts/` y `checklists/`: su contenido útil
+   se pasa a `plan.md` y esos archivos se borran. El SDL vive una sola vez en `spec.md`. Modelo a
+   seguir: `specs/001-esquema-base/`.
 3. **Test en rojo.** Escribir los tests de los criterios; el nombre del test empieza con su criterio
    (`CA-3: rechaza cantidad 0 con BAD_USER_INPUT`). Correrlos y comprobar que **fallan**.
 4. **Código en verde.** Implementar lo mínimo para que pasen.

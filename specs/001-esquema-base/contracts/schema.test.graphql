@@ -1,6 +1,0 @@
-# Extensión que existe SOLO con NODE_ENV=test (E2E: datos conocidos).
-
-extend type Mutation {
-  resetear: Boolean!
-  sembrar: Boolean!
-}
