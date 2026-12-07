@@ -39,7 +39,11 @@ habilitar sin que ningún test lo note. El mensaje está en inglés.
   `operationName: "A"`, **cuando** se envía, **entonces** solo se ejecuta `A` (el documento puede
   tener varias definiciones, pero se ejecuta una sola por petición).
 - **CA-5**: **Dado** un documento con dos operaciones y sin `operationName`, **cuando** se envía,
-  **entonces** responde un error y no ejecuta ninguna.
+  **entonces** responde HTTP 400 con `extensions.code = BAD_REQUEST` y el mensaje «La petición tiene
+  varias operaciones: indicá cuál ejecutar con operationName.», no ejecuta ninguna y no registra un
+  error interno en el log. Hoy (medido el 07/12) responde «Error interno del servidor.» con
+  `INTERNAL_SERVER_ERROR`: Apollo usa el código `OPERATION_RESOLUTION_FAILURE`, que la lista blanca de
+  la 001 no contempla.
 - **CA-6**: **Dado** el código de `src/graphql/servidor.ts`, **cuando** lo revisa el checklist,
   **entonces** `allowBatchedHttpRequests: false` está escrito explícitamente (control `GQL-05`).
 
@@ -52,7 +56,9 @@ habilitar sin que ningún test lo note. El mensaje está en inglés.
 
 - **FR-001**: El servidor MUST configurarse con `allowBatchedHttpRequests: false` de forma explícita.
 - **FR-002**: El rechazo MUST ocurrir antes de ejecutar cualquier operación del arreglo.
-- **FR-003**: El mensaje MUST estar en castellano.
+- **FR-003**: Los mensajes MUST estar en castellano.
+- **FR-004**: `formatError` MUST tratar `OPERATION_RESOLUTION_FAILURE` de Apollo como error del
+  cliente (`BAD_REQUEST`), no como error interno.
 
 ## Contrato
 
@@ -63,7 +69,7 @@ Sin cambios en el SDL.
 | Situación | HTTP | `extensions.code` | Mensaje | CA |
 |---|---|---|---|---|
 | Cuerpo con arreglo de operaciones | 400 | `BAD_REQUEST` | «No se permite enviar varias operaciones en una misma petición.» | CA-1 a CA-3 |
-| Varias operaciones sin `operationName` | 400 | `BAD_REQUEST` | Mensaje de Apollo (traducido por la 017 en producción) | CA-5 |
+| Varias operaciones sin `operationName` | 400 | `BAD_REQUEST` | «La petición tiene varias operaciones: indicá cuál ejecutar con operationName.» | CA-5 |
 
 ## Riesgos de seguridad
 
@@ -73,6 +79,10 @@ Sin cambios en el SDL.
   limita y la 008 cuenta cada `login`.
 - **Alternativa descartada**: permitir hasta 5 operaciones por petición. Ninguna pantalla lo necesita
   y deshabilitarlo es más simple de verificar.
+
+- **Error de la 001 detectado al escribir esta spec**: la lista blanca de `formatError` no incluía
+  `OPERATION_RESOLUTION_FAILURE`, así que un error del cliente se registraba y respondía como error
+  interno. No expone datos, pero confunde al cliente y llena el log. Se anota en `USO-DE-IA.md`.
 
 ## Criterios de éxito
 
