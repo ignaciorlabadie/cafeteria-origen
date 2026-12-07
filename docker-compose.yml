@@ -75,6 +75,9 @@ services:
       - ./docker-compose.yml:/app/docker-compose.yml:ro
       - ./Dockerfile:/app/Dockerfile:ro
       - ./tsconfig.json:/app/tsconfig.json:ro
+      - ./vitest.config.mts:/app/vitest.config.mts:ro
+      # Esquema que los tests cargan en PGlite (base en memoria).
+      - ./docker/initdb:/app/docker/initdb:ro
       - ./uploads:/app/uploads
     networks:
       - red_origen
