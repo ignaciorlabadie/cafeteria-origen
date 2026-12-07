@@ -7,7 +7,7 @@
 
 ## Cómo trabaja el equipo
 
-1. Buscar en este roadmap la primera spec `🚧` o `⬜` asignada.
+1. Buscar en este roadmap la primera spec `🚧` o `📝 Spec en revisión` asignada.
 2. Crear la rama `feature/NNN-nombre` desde `dev`.
 3. Seguir el ciclo, sin excepciones y en commits separados:
    ```text
@@ -30,11 +30,11 @@ Reglas completas: `AGENTS.md`.
 | Fase | Fechas | Alcance | Estado |
 |---|---|---|---|
 | 0 · Infraestructura | 07–09/12 | Spec-Kit, AGENTS.md, deps, Vitest + PGlite, contador de queries, CI sin Docker | ✅ Mergeada (PR #17) |
-| 1 · Esquema base | 09–10/12 | SDL, codegen, contexto, errores, `formatError`, `/graphql` montado | 🚧 001 implementada, PR en revisión |
-| 2 · Funcionalidades | 10–15/12 | Specs 002–010 | ⬜ |
-| 3 · Seguridad GraphQL | 14–17/12 | Fallas 25–32 (specs 011–018) + batería TP4 migrada | ⬜ |
-| 4 · Front | 15–18/12 | `graphql.js`, `barra.html`, admin, E2E Playwright | ⬜ |
-| 5 · Cierre | 18–21/12 | Documentación, bitácora, sesiones, video, `dev` → `main` | ⬜ |
+| 1 · Esquema base | 09–10/12 | SDL, codegen, contexto, errores, `formatError`, `/graphql` montado | ✅ Mergeada (#18 spec, #19 implementación) |
+| 2 · Funcionalidades | 10–15/12 | Specs 002–010 | 📝 Specs escritas, en revisión (rama `spec/fase-2`) |
+| 3 · Seguridad GraphQL | 14–17/12 | Fallas 25–32 (specs 011–018) + batería TP4 migrada | 📝 Spec en revisión |
+| 4 · Front | 15–18/12 | `graphql.js`, `barra.html`, admin, E2E Playwright | 📝 Spec en revisión |
+| 5 · Cierre | 18–21/12 | Documentación, bitácora, sesiones, video, `dev` → `main` | 📝 Spec en revisión |
 
 ## Fase 0 — Infraestructura
 
@@ -47,27 +47,29 @@ Reglas completas: `AGENTS.md`.
 | `chore(deps)`: Apollo Server 4, graphql 16, dataloader, zod, graphql-depth-limit, codegen, vitest, PGlite, Playwright (versiones fijas) | ✅ 07/12 |
 | `test(infra)` (rojo) → `feat(infra)` (verde): Vitest + driver PGlite con contador de consultas | ✅ 07/12 |
 | CI sin Docker: typecheck, `npm test`, `test:seguridad`, `check:security` | ✅ 07/12 |
-| Exportar sesión del agente a `docs/sesiones/` | ⬜ |
+| Exportar sesión del agente a `docs/sesiones/` | 📝 Spec en revisión |
 
 ## Fase 1 — Esquema base (bloqueante)
 
 | Spec | Contenido | Estado | Dueño |
 |---|---|---|---|
-| 001-esquema-base | `schema.graphql`, codegen, `contexto.ts`, helpers de error y de rol, `formatError`, `expressMiddleware` en `POST /graphql`, `csrfPrevention`, `resetear`/`sembrar` solo en test, harness `executeOperation` | 🚧 Spec aprobada (#18) · implementación en PR | Ignacio |
+| 001-esquema-base | `schema.graphql`, codegen, `contexto.ts`, helpers de error y de rol, `formatError`, `expressMiddleware` en `POST /graphql`, `csrfPrevention`, `resetear`/`sembrar` solo en test, harness `executeOperation` | ✅ Mergeada (#18, #19) | Ignacio |
 
 ## Fase 2 — Funcionalidades
 
 | Spec | Contenido | Estado | Dueño |
 |---|---|---|---|
-| 002-catalogo | `productos(filtro)` parametrizado, `producto(id)` → null | ⬜ | A |
-| 003-precio-dominio | `precio` desde `calcularPrecio()` (expreso mediano Colombia = 7360) | ⬜ | A |
-| 004-crear-pedido | Tabla `mesas` + `pedidos.mesa_id`, 1–20 ítems × cantidad 1–20, total en API, `PENDIENTE` | ⬜ | B |
-| 005-seguir-pedido | `pedido(id)` público | ⬜ | B |
-| 006-cola-transiciones | `pedidos(...)`, `cambiarEstadoPedido`, máquina de estados, migración de estados | ⬜ | C |
-| 007-resenas | `resenas`, `crearResena` (sesión, 1–500, puntaje 1–5) | ⬜ | C |
-| 008-sesion | `login`, `logout`, `yo`, mismo mensaje de error, rate limit por intento | ⬜ | D |
-| 009-administracion | `usuarios`, `cambiarRol` (no a sí mismo), `reportePorOrigen`, `probarConexion` | ⬜ | D |
-| 010-dataloader | `loaders.ts` + test que cuenta SQL (20 pedidos con productos y mesas) | ⬜ | A/B |
+| 002-catalogo | `productos(filtro)` parametrizado, `producto(id)` → null | 📝 Spec en revisión | A |
+| 003-precio-dominio | `precio` desde `calcularPrecio()` (expreso mediano Colombia = 7360) | 📝 Spec en revisión | A |
+| 004-crear-pedido | Tabla `mesas` + `pedidos.mesa_id`, 1–20 ítems × cantidad 1–20, total en API, `PENDIENTE` | 📝 Spec en revisión | B |
+| 005-seguir-pedido | `pedido(id)` público | 📝 Spec en revisión | B |
+| 006-cola-transiciones | `pedidos(...)`, `cambiarEstadoPedido`, máquina de estados, migración de estados | 📝 Spec en revisión | C |
+| 007-resenas | `resenas`, `crearResena` (sesión, 1–500, puntaje 1–5) | 📝 Spec en revisión | C |
+| 008-sesion | `login`, `logout`, `yo`, mismo mensaje de error, rate limit por intento | 📝 Spec en revisión | D |
+| 009-administracion | `usuarios`, `cambiarRol` (no a sí mismo), `reportePorOrigen`, `probarConexion` | 📝 Spec en revisión | D |
+| 010-dataloader | `loaders.ts` + test que cuenta SQL (20 pedidos con productos y mesas) | 📝 Spec en revisión | A/B |
+
+**Orden de implementación** (por dependencias): 002 → 003 → 004 → 005 y 006 → 010. La 007, la 008 y la 009 dependen solo de la 001 y pueden ir en paralelo desde el principio. Cada dueño revisa y aprueba su spec en el PR de `spec/fase-2` e implementa la suya (rojo → verde) con su agente.
 
 Al cerrar la fase: migrar `tests/{productos,pedidos,auth,reportes}.test.ts` a `/graphql` y eliminar `src/routes/*.routes.ts` (salvo subida de imágenes y `/api/salud`). Todo test eliminado se justifica en el PR.
 
