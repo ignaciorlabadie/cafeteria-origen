@@ -42,8 +42,8 @@ Reglas completas: `AGENTS.md`.
 |---|---|
 | Verificar TP4 en verde (Docker): `npm test` 28/28, `test:seguridad` 29/29, `check:security` 37/37 | ✅ 07/12 |
 | Medir con DevTools las peticiones de la pantalla de pedidos **con REST** (para `REST-VS-GRAPHQL.md`) | ✅ 07/12 |
-| `chore(sdd)`: inicializar Spec-Kit (`.specify/`, constitución) | ⬜ |
-| `docs`: `AGENTS.md` | ⬜ |
+| `chore(sdd)`: inicializar Spec-Kit (`.specify/`, constitución) | ✅ 07/12 |
+| `docs`: `AGENTS.md` | ✅ 07/12 |
 | `chore(deps)`: Apollo Server 4, graphql 16, dataloader, zod, graphql-depth-limit, codegen, vitest, PGlite, Playwright (versiones fijas) | ⬜ |
 | `test(infra)` (rojo) → `feat(infra)` (verde): Vitest + driver PGlite con contador de consultas | ⬜ |
 | CI sin Docker: typecheck, `npm test`, `test:seguridad`, `check:security` | ⬜ |
