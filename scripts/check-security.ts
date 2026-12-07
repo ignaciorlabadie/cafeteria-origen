@@ -583,6 +583,28 @@ const CONTROLES: Control[] = [
     patron: /^\s*USER\s+\w+/m,
     critico: false,
   },
+
+  /* ------------------------------ GraphQL ------------------------------- */
+  {
+    id: 'GQL-01',
+    categoria: 'GraphQL',
+    titulo: 'Introspección cerrada en producción (falla 25)',
+    detalle: 'Configurar introspection según el entorno: false con NODE_ENV=production.',
+    tipo: 'presente',
+    archivos: ['src/graphql/servidor.ts'],
+    patron: /introspection:\s*!esProduccion/,
+    critico: true,
+  },
+  {
+    id: 'GQL-02',
+    categoria: 'GraphQL',
+    titulo: 'Sin Sandbox ni landing page en producción (falla 25)',
+    detalle: 'Usar ApolloServerPluginLandingPageDisabled() con NODE_ENV=production.',
+    tipo: 'presente',
+    archivos: ['src/graphql/servidor.ts'],
+    patron: /ApolloServerPluginLandingPageDisabled\(\)/,
+    critico: true,
+  },
 ];
 
 /* ============================== evaluación ============================== */
