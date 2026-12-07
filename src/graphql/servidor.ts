@@ -7,7 +7,7 @@ import type { RequestHandler } from 'express';
 
 import { crearContexto, type Contexto } from './contexto';
 import { crearResolvers } from './resolvers';
-import { formatError, reglasDeValidacion } from './seguridad';
+import { crearFormatError, reglasDeValidacion } from './seguridad';
 
 /**
  * Servidor GraphQL (spec 001).
@@ -46,7 +46,8 @@ export function crearServidorGraphQL(opciones: OpcionesServidor = {}): ApolloSer
     allowBatchedHttpRequests: false,
     // Fallas 21–22: nunca enviar el stack, tampoco en desarrollo (D4).
     includeStacktraceInErrorResponses: false,
-    formatError,
+    // Spec 017: los mensajes dependen del entorno pedido, no del NODE_ENV del proceso.
+    formatError: crearFormatError(entorno),
     // Falla 27 (spec 013): límite de profundidad antes de ejecutar.
     validationRules: reglasDeValidacion,
     // Falla 25 (spec 011): en producción nadie descarga el esquema ni abre el
