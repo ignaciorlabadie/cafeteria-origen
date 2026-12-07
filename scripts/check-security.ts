@@ -625,6 +625,16 @@ const CONTROLES: Control[] = [
     patron: /PROFUNDIDAD_MAXIMA\s*=\s*6\b/,
     critico: true,
   },
+  {
+    id: 'GQL-05',
+    categoria: 'GraphQL',
+    titulo: 'Batching deshabilitado explícitamente (falla 29)',
+    detalle: 'Escribir allowBatchedHttpRequests: false en la configuración de Apollo, sin depender del valor por defecto.',
+    tipo: 'presente',
+    archivos: ['src/graphql/servidor.ts'],
+    patron: /allowBatchedHttpRequests:\s*false/,
+    critico: true,
+  },
 ];
 
 /* ============================== evaluación ============================== */
