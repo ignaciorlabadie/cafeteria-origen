@@ -10,7 +10,7 @@ cubiertas por `npm run test:seguridad`.
 | 26 · Abuso de alias | 012 | ⬜ |
 | 27 · Consultas profundas | [013](specs/013-profundidad/spec.md) | ✅ Corregida |
 | 28 · Consultas costosas | 014 | ⬜ |
-| 29 · Batching sin límite | [015](specs/015-batching/spec.md) | ⬜ |
+| 29 · Batching sin límite | [015](specs/015-batching/spec.md) | ✅ Corregida |
 | 30 · Autorización por campo | 016 | ⬜ |
 | 31 · Sugerencias que filtran el esquema | [017](specs/017-sugerencias/spec.md) | ⬜ |
 | 32 · Cuerpo sin límite | [018](specs/018-tamano/spec.md) | ⬜ |
@@ -119,3 +119,55 @@ rechazada en menos de 1 segundo y la introspección completa aceptada. Controles
 - El límite tiene que estar en el servidor y no en el front: el atacante no usa nuestro front.
 - Otra defensa es no exponer ciclos innecesarios en el esquema. Acá `Mesa.pedidos` se mantiene
   porque lo usa el mozo, pero queda protegido por rol (spec 006 y falla 30).
+
+---
+
+## Falla 29 · Batching sin límite
+
+**Qué es.** Algunos servidores GraphQL aceptan un arreglo de operaciones en un mismo cuerpo
+(`[{ "query": … }, { "query": … }, …]`) y las ejecutan todas. Para cualquier control que cuente
+peticiones (rate limit por IP, registro, auditoría) eso es **una** petición, aunque haga N
+operaciones: 100 intentos de `login` en una sola petición, por ejemplo.
+
+**Cómo se observó** (07/12, Docker):
+
+- Un arreglo de 2 operaciones respondía HTTP 400 con `Operation batching disabled.`: estaba cerrado,
+  pero **solo por el valor por defecto** de Apollo 4. Nada en el código lo decía, y un cambio de
+  versión o de configuración lo podía abrir sin que fallara ningún test. El mensaje estaba en inglés.
+- Caso vecino: un documento con dos operaciones y sin `operationName` respondía «Error interno del
+  servidor.» con `INTERNAL_SERVER_ERROR` y dejaba un «error inesperado» en el log. Era un error del
+  cliente, pero `formatError` (spec 001) no conocía el código de Apollo `OPERATION_RESOLUTION_FAILURE`
+  (`USO-DE-IA.md`, entrada 6).
+
+**Cómo se corrigió**:
+
+```ts
+// servidor.ts
+allowBatchedHttpRequests: false,
+// seguridad.ts: TRADUCCIONES
+{ patron: /^Operation batching disabled\.$/, mensaje: 'No se permite enviar varias operaciones en una misma petición.' },
+// seguridad.ts: ERRORES_DE_PETICION (→ BAD_REQUEST)
+OPERATION_RESOLUTION_FAILURE: 'La petición tiene varias operaciones: indicá cuál ejecutar con operationName.',
+```
+
+**Antes y después** (Docker, 07/12):
+
+| Petición | Antes | Después |
+|---|---|---|
+| Arreglo de 2 operaciones | 400, «Operation batching disabled.» | 400, `BAD_REQUEST`, «No se permite enviar varias operaciones en una misma petición.» |
+| `query A … query B …` sin `operationName` | 400, `INTERNAL_SERVER_ERROR`, «Error interno del servidor.» y error en el log | 400, `BAD_REQUEST`, «La petición tiene varias operaciones: indicá cuál ejecutar con operationName.», sin log |
+| `query A … query B …` con `operationName: "A"` | 200, solo A | 200, solo A |
+
+**Tests.** `tests/graphql/seguridad-batching.test.ts` (por HTTP, con Supertest): CA-1 a CA-5 y CA-7.
+El conteo de pedidos de CA-2 queda como `test.todo` hasta que exista `crearPedido` (spec 004).
+Control `GQL-05`.
+
+**Reflexión para un proyecto real.**
+
+- Se descartó la alternativa del enunciado (permitir hasta 5 operaciones): ninguna pantalla lo
+  necesita y «deshabilitado» se verifica con un solo control.
+- Dentro de una sola operación, los **alias** permiten algo parecido al batching
+  (`a: login(…) b: login(…) …`). Por eso la falla 26 (spec 012) limita los alias y cuenta cada
+  intento de login, no cada petición.
+- Escribir explícitamente los valores de seguridad, aunque coincidan con el valor por defecto, hace
+  que la decisión quede a la vista y la pueda verificar el checklist.
