@@ -12,7 +12,7 @@ cubiertas por `npm run test:seguridad`.
 | 28 · Consultas costosas | 014 | ⬜ |
 | 29 · Batching sin límite | [015](specs/015-batching/spec.md) | ✅ Corregida |
 | 30 · Autorización por campo | 016 | ⬜ |
-| 31 · Sugerencias que filtran el esquema | [017](specs/017-sugerencias/spec.md) | ⬜ |
+| 31 · Sugerencias que filtran el esquema | [017](specs/017-sugerencias/spec.md) | ✅ Corregida |
 | 32 · Cuerpo sin límite | [018](specs/018-tamano/spec.md) | ⬜ |
 
 ---
@@ -171,3 +171,62 @@ Control `GQL-05`.
   intento de login, no cada petición.
 - Escribir explícitamente los valores de seguridad, aunque coincidan con el valor por defecto, hace
   que la decisión quede a la vista y la pueda verificar el checklist.
+
+---
+
+## Falla 31 · Sugerencias que filtran el esquema
+
+**Qué es.** Cuando una consulta pide un campo que no existe, `graphql` responde con sugerencias:
+«Cannot query field "productoz" on type "Query". Did you mean "producto" or "productos"?». Con la
+introspección cerrada (falla 25), un atacante igual puede reconstruir el esquema probando nombres y
+leyendo las sugerencias. Además, varios mensajes de validación repiten el valor que mandó el
+cliente, lo que contradice la regla del TP4 de no reflejar la entrada (fallas 5–7).
+
+**Cómo se observó** (07/12, Docker):
+
+| Petición | Respuesta |
+|---|---|
+| `query { productoz }` | «Cannot query field "productoz" on type "Query". Did you mean "producto" or "productos"?» |
+| `crearResena(texto: "x", puntaje: "<img src=x onerror=alert(1)>")` | «Int cannot represent non-integer value: "<img src=x onerror=alert(1)>"» |
+| Variable `$f` con `{ "tipo": "<b>X</b>" }` | «Variable "$f" got invalid value "<b>X</b>" at "f.tipo"; Value "<b>X</b>" does not exist in "TipoProducto" enum.» |
+| `query { productos { id ` (incompleta) | «Syntax Error: Expected Name, found <EOF>.» |
+| `__schema` en producción (después de la 011) | Mensaje de Apollo que explica cómo habilitar la introspección |
+
+**Cómo se corrigió** (`src/graphql/seguridad.ts`). `formatError` pasó a crearse por entorno con
+`crearFormatError(entorno)`. Para cada error con código público, `mensajePublico()` decide el
+mensaje en este orden:
+
+1. **Mensajes propios** (profundidad de la 013, batching y `operationName` de la 015): se respetan
+   siempre.
+2. **Coerción de variables** (`BAD_USER_INPUT` sin `path`, que solo genera Apollo antes de ejecutar):
+   «El valor de una variable no es válido.», en todos los entornos.
+3. **Coerción de literales** (`GRAPHQL_VALIDATION_FAILED` con «cannot represent», «got invalid value»,
+   etc.): «Un argumento tiene un valor inválido.», en todos los entornos.
+4. **En producción**, cualquier otro error de validación o sintaxis: «La consulta no es válida.».
+
+Los `BAD_USER_INPUT` que lanzan los resolvers tienen `path` y conservan su mensaje en castellano.
+
+**Antes y después** (Docker, 07/12; desarrollo en el puerto 8080 y un contenedor con
+`NODE_ENV=production` en el 8081):
+
+| Petición | Desarrollo | Producción |
+|---|---|---|
+| `query { productoz }` | Conserva «Did you mean…» (ayuda a desarrollar) | «La consulta no es válida.» |
+| Literal `<img …>` en `puntaje` | «Un argumento tiene un valor inválido.» | Igual |
+| Variable `<b>X</b>` | «El valor de una variable no es válido.» | Igual |
+| Sintaxis incompleta | Mensaje de `graphql` | «La consulta no es válida.» |
+| `__schema` | Responde el esquema | «La consulta no es válida.» |
+
+**Tests.** `tests/graphql/seguridad-sugerencias.test.ts`: CA-1 a CA-9 (CA-6 y CA-7 en development,
+test y production). Los tests de `formatError` de la 001 (CA-11 a CA-13) siguen en verde sin
+cambios. Control `GQL-06`. El origen del problema está en `USO-DE-IA.md`, entrada 8.
+
+**Reflexión para un proyecto real.**
+
+- El costo es depurar con menos información en producción. Se acepta porque son errores del cliente:
+  quien desarrolla los ve completos en su entorno, y los errores del servidor siguen yendo completos
+  al log.
+- Las expresiones que reconocen los mensajes de coerción dependen del texto de `graphql` 16; si se
+  actualiza la dependencia, CA-6 y CA-7 lo detectan.
+- Escapar en el front (`textContent`) es necesario pero no suficiente: el servidor no sabe qué
+  cliente va a mostrar el mensaje, así que no debe devolver la entrada (defensa en profundidad).

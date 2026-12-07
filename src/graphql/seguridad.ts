@@ -62,19 +62,67 @@ const ERRORES_DE_PETICION: Readonly<Record<string, string>> = {
     'La petición tiene varias operaciones: indicá cuál ejecutar con operationName.',
 };
 
-function traducir(mensaje: string): string {
-  return TRADUCCIONES.find((t) => t.patron.test(mensaje))?.mensaje ?? mensaje;
-}
+/** Falla 31 (spec 017): mensaje único para validación y sintaxis en producción. */
+const MENSAJE_CONSULTA_INVALIDA = 'La consulta no es válida.';
+/** Fallas 5–7 (spec 017): mensajes fijos para los errores que repiten la entrada. */
+const MENSAJE_VARIABLE_INVALIDA = 'El valor de una variable no es válido.';
+const MENSAJE_ARGUMENTO_INVALIDO = 'Un argumento tiene un valor inválido.';
+
+/** Mensajes de graphql 16 que incluyen el valor literal que mandó el cliente. */
+const COERCION_DE_LITERALES = /cannot represent|got invalid value|does not exist in "\w+" enum|Expected value of type/;
 
 /**
- * Formatea cada error antes de enviarlo (spec 001, D4).
+ * Mensaje que ve el cliente para un error con código público (spec 017, D1).
+ * El orden importa: primero los mensajes propios, que se respetan en todos
+ * los entornos; después los que repiten la entrada; por último, en
+ * producción, cualquier otro error de validación o sintaxis.
+ */
+function mensajePublico(
+  codigo: string,
+  formateado: GraphQLFormattedError,
+  esProduccion: boolean
+): string {
+  const { message: mensaje, path } = formateado;
+
+  const propio = TRADUCCIONES.find((t) => t.patron.test(mensaje));
+  if (propio) return propio.mensaje;
+
+  // Los errores de coerción de variables los genera Apollo antes de ejecutar
+  // y no tienen path; los BAD_USER_INPUT de los resolvers siempre lo tienen.
+  if (codigo === 'BAD_USER_INPUT' && !path) return MENSAJE_VARIABLE_INVALIDA;
+
+  if (codigo === 'GRAPHQL_VALIDATION_FAILED' && COERCION_DE_LITERALES.test(mensaje)) {
+    return MENSAJE_ARGUMENTO_INVALIDO;
+  }
+
+  if (esProduccion && (codigo === 'GRAPHQL_VALIDATION_FAILED' || codigo === 'GRAPHQL_PARSE_FAILED')) {
+    return MENSAJE_CONSULTA_INVALIDA;
+  }
+
+  return mensaje;
+}
+
+type FormatError = (formateado: GraphQLFormattedError, error: unknown) => GraphQLFormattedError;
+
+/**
+ * Crea el `formatError` del entorno indicado (spec 001, D4; spec 017).
  *
- * - Error esperado: se envía su mensaje y su código, sin stack ni detalles.
+ * - Error esperado: se envía su mensaje (ver `mensajePublico`) y su código,
+ *   sin stack ni detalles.
  * - Cualquier otro (excepción, error de la base, bug): se registra completo
  *   en el log del servidor y el cliente recibe un mensaje genérico con
  *   `INTERNAL_SERVER_ERROR`. Nunca viaja stack trace, SQL ni rutas internas.
  */
-export function formatError(formateado: GraphQLFormattedError, error: unknown): GraphQLFormattedError {
+export function crearFormatError(entorno: string): FormatError {
+  const esProduccion = entorno === 'production';
+  return (formateado, error) => formatearError(formateado, error, esProduccion);
+}
+
+function formatearError(
+  formateado: GraphQLFormattedError,
+  error: unknown,
+  esProduccion: boolean
+): GraphQLFormattedError {
   const codigo = formateado.extensions?.code;
   const { locations, path } = formateado;
 
@@ -88,7 +136,7 @@ export function formatError(formateado: GraphQLFormattedError, error: unknown): 
 
   if (typeof codigo === 'string' && CODIGOS_PUBLICOS.has(codigo)) {
     return {
-      message: traducir(formateado.message),
+      message: mensajePublico(codigo, formateado, esProduccion),
       ...(locations ? { locations } : {}),
       ...(path ? { path } : {}),
       extensions: { code: codigo },
@@ -104,3 +152,6 @@ export function formatError(formateado: GraphQLFormattedError, error: unknown): 
     extensions: { code: 'INTERNAL_SERVER_ERROR' },
   };
 }
+
+/** `formatError` del entorno del proceso; lo usan los tests de la 001 (spec 017, D2). */
+export const formatError: FormatError = crearFormatError(process.env.NODE_ENV ?? 'development');

@@ -9,7 +9,7 @@
     "dev": "node --import tsx --watch src/server.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --configLoader runner tests/productos.test.ts tests/pedidos.test.ts tests/auth.test.ts tests/reportes.test.ts tests/graphql/errores.test.ts tests/graphql/seguridad.test.ts tests/graphql/esquema.test.ts tests/graphql/http.test.ts",
-    "test:seguridad": "vitest run --configLoader runner tests/seguridad.test.ts tests/seguridad-login.test.ts tests/seguridad-fuerza-bruta.test.ts tests/graphql/seguridad-introspeccion.test.ts tests/graphql/seguridad-profundidad.test.ts tests/graphql/seguridad-batching.test.ts",
+    "test:seguridad": "vitest run --configLoader runner tests/seguridad.test.ts tests/seguridad-login.test.ts tests/seguridad-fuerza-bruta.test.ts tests/graphql/seguridad-introspeccion.test.ts tests/graphql/seguridad-profundidad.test.ts tests/graphql/seguridad-batching.test.ts tests/graphql/seguridad-sugerencias.test.ts",
     "test:todo": "vitest run --configLoader runner",
     "check:security": "node --import tsx scripts/check-security.ts",
     "codegen": "graphql-codegen --config codegen.ts"
