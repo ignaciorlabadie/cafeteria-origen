@@ -84,7 +84,7 @@ Al cerrar la fase: migrar `tests/{productos,pedidos,auth,reportes}.test.ts` a `/
 | 015-batching | 29 | Batching deshabilitado (o máx. 5) | 🚧 Implementada, PR en revisión | Ignacio |
 | 016-auth-campo | 30 | Rol controlado en `Mesa.pedidos` y campos sensibles | ⬜ Después de la 006 | — |
 | 017-sugerencias | 31 | Sin "Did you mean" en producción | 🚧 Implementada, PR en revisión | Ignacio |
-| 018-tamano | 32 | Body máximo 100 KB | 📝 Spec en revisión | Ignacio |
+| 018-tamano | 32 | Body máximo 100 KB | 🚧 Implementada, PR en revisión | Ignacio |
 
 Además: migrar `tests/seguridad*.test.ts` a GraphQL y ampliar `scripts/check-security.ts`.
 

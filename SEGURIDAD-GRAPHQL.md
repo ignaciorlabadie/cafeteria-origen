@@ -13,7 +13,7 @@ cubiertas por `npm run test:seguridad`.
 | 29 · Batching sin límite | [015](specs/015-batching/spec.md) | ✅ Corregida |
 | 30 · Autorización por campo | 016 | ⬜ |
 | 31 · Sugerencias que filtran el esquema | [017](specs/017-sugerencias/spec.md) | ✅ Corregida |
-| 32 · Cuerpo sin límite | [018](specs/018-tamano/spec.md) | ⬜ |
+| 32 · Cuerpo sin límite | [018](specs/018-tamano/spec.md) | ✅ Corregida |
 
 ---
 
@@ -230,3 +230,56 @@ cambios. Control `GQL-06`. El origen del problema está en `USO-DE-IA.md`, entra
   actualiza la dependencia, CA-6 y CA-7 lo detectan.
 - Escapar en el front (`textContent`) es necesario pero no suficiente: el servidor no sabe qué
   cliente va a mostrar el mensaje, así que no debe devolver la entrada (defensa en profundidad).
+
+---
+
+## Falla 32 · Cuerpo sin límite
+
+**Qué es.** Antes de que actúe cualquier otro límite (profundidad, alias, costo), el servidor tiene
+que leer el cuerpo, parsear el JSON y después parsear y validar el documento GraphQL. Con un cuerpo
+enorme, ese trabajo y la memoria que ocupa ya son el ataque: no hace falta que la operación sea
+válida.
+
+**Cómo se observó** (07/12, Docker): `/graphql` usaba el parser global del TP4, con límite de 1 MB.
+
+| Cuerpo enviado a `POST /graphql` | Respuesta |
+|---|---|
+| 150 KB | HTTP 200, se ejecutaba |
+| 1,2 MB | HTTP 413, `{"error":"request entity too large"}`: formato REST y en inglés |
+
+**Cómo se corrigió** (`src/app.ts` y `src/graphql/seguridad.ts`):
+
+```ts
+export const LIMITE_CUERPO_GRAPHQL = '100kb';
+// app.ts, ANTES del parser global de 1 MB
+app.use('/graphql', express.json({ limit: LIMITE_CUERPO_GRAPHQL }), manejarCuerpoGrande);
+app.use(express.json({ limit: '1mb' }));
+```
+
+El orden es la clave: si el parser global corriera primero, ya habría leído hasta 1 MB y el límite
+de 100 KB no tendría efecto. El global no vuelve a leer un cuerpo que ya se leyó. `manejarCuerpoGrande`
+es un manejador de errores de Express que responde el 413 en formato GraphQL; cualquier otro error
+sigue hacia el manejador del TP4.
+
+**Antes y después** (Docker, 07/12):
+
+| Cuerpo | Antes | Después |
+|---|---|---|
+| 90 KB | 200 | 200 |
+| 150 KB | 200, se ejecutaba | 413, `BAD_REQUEST`, «La petición supera el tamaño máximo permitido (100 KB).» |
+| 1,2 MB | 413 en formato REST y en inglés | 413, mismo error en formato GraphQL |
+
+La operación más grande del front (un pedido de 20 ítems) ocupa menos de 2 KB.
+
+**Tests.** `tests/graphql/seguridad-tamano.test.ts` (por HTTP): CA-1 a CA-6, incluido un cuerpo
+enviado por partes sin `Content-Length` (el límite se aplica igual), un cuerpo grande con sesión y
+sin token anti-CSRF (nunca 200) y una ruta REST que conserva su límite de 1 MB. Controles `GQL-07`
+(el parser propio en `app.ts`) y `GQL-08` (el valor de 100 KB).
+
+**Reflexión para un proyecto real.**
+
+- En producción este límite suele ponerse también antes de la app, en el proxy inverso (por
+  ejemplo, `client_max_body_size` en nginx), para que el cuerpo no llegue a Node.
+- El tamaño no reemplaza a los límites de profundidad (013) ni de costo (014): una consulta de 2 KB
+  puede ser carísima. Cada límite corta un ataque distinto, y en orden: primero el tamaño, después
+  la validación y recién después la ejecución.
