@@ -17,7 +17,7 @@ muestra DevTools: filtrado por **Fetch/XHR** / **total** de la página (incluye 
 | Panel admin: pestaña *Pedidos* | 0 adicionales¹ | — | — | — | — |
 | Ver **un** pedido con sus ítems (`GET /api/pedidos/:id`) | 1 | 1,2 kB | 384 B | — | — |
 | Ver los **5** pedidos con sus ítems | 1 + 5 = **6**² | ≈ 6 kB² | — | — | — |
-| Sitio del cliente: carga del menú³ | 2 / 5 | 7,5 kB / 52,4 kB | 5,8 kB / 48,0 kB | 79 ms | 2,01 s |
+| Sitio del cliente: carga del menú³ | 2 / 5 | 7,5 kB / 52,4 kB | 5,8 kB / 48,0 kB | 79–118 ms | 2,01 s |
 | Sitio del cliente: enviar pedido (`csrf-token` + `POST /api/pedidos`)⁴ | 2 | 2,3 kB | 552 B | 17 ms (5 + 12) | — |
 
 ¹ El panel carga todo al iniciar sesión (`cargarTodo()` en `src/public/js/admin.js:169`: resumen, pedidos,
@@ -28,9 +28,12 @@ medición con la pestaña abierta se obtuvo lo mismo que en la carga inicial (10
 había en la base exige 1 petición de lista más 1 por pedido. Es el patrón N+1 del lado del cliente que
 motivó la migración.
 
-³ Las 2 peticiones Fetch/XHR corresponden, según `src/public/js/app.js`, al catálogo (`GET /api/productos`,
-línea 396) y a las reseñas (`GET /api/comentarios`, línea 302). En una primera medición sin separar los
-escenarios se habían registrado 3 peticiones (3,6 kB).
+³ Las 2 peticiones Fetch/XHR son el catálogo (`GET /api/productos`, 6,6 kB) y las reseñas
+(`GET /api/comentarios`, 0,9 kB), confirmadas en DevTools. Sin throttling tardan 7 y 9 ms; en Slow 4G,
+625 y 596 ms. El *Finish* sin throttling dio 79 ms en una medición y 118 ms en otra. El catálogo devuelve el
+objeto completo de cada producto aunque el menú solo muestra nombre y precio: es la sobrecarga de datos que
+GraphQL evita pidiendo solo esos campos. En una primera medición sin separar los escenarios se habían
+registrado 3 peticiones (3,6 kB).
 
 ⁴ Antes de cada escritura el cliente pide un token anti-CSRF (`GET /api/csrf-token`, `app.js:46`) y después
 envía el pedido (`POST /api/pedidos` → 201, `app.js:64`). Con GraphQL, `csrfPrevention` de Apollo exige
