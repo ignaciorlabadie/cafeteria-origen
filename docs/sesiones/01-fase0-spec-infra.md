@@ -655,31 +655,6 @@
 
 ※ recap: Estamos migrando la API de Cafetería Origen de REST a GraphQL para el TP final, y ahora toca medir en DevTools las peticiones REST de las pantallas de pedidos. Lo próximo es que completes la tabla de mediciones (o me pidas medirlo con Chrome) antes de seguir con Spec-Kit.
 
-❯ si, hazlo tu                                                                  
-
-● Skill(anthropic-skills:chrome-browser)
-  ⎿  Loaded skill
-
-● No pude hacer las mediciones porque la extensión Claude in Chrome no está 
-  conectada en esta sesión: sus herramientas no aparecen. No modifiqué nada.
-
-  Tenés dos caminos:
-
-  1. Conectar la extensión: abrí Chrome con Claude in Chrome instalada y
-     conectada, y decime "listo". Mido las 4 escenas en tu navegador, como pide
-     el PDF ("medida con las DevTools").
-  2. Medirlo con Playwright desde un script: uso el mismo motor Chromium en modo
-     headless y cuento las peticiones con el protocolo de DevTools. También
-     puedo simular Slow 4G y sacar una captura de cada pantalla. El script queda
-     en la carpeta temporal, sin tocar el repo, pero Playwright descarga
-     Chromium (unos 150 MB). La desventaja es que no es literalmente la pestaña
-     Network. Para el informe convendría confirmar al menos una medición a mano
-     con DevTools, o aclarar que se midió con Playwright usando el protocolo de
-     DevTools.
-
-  ¿Cuál preferís?
-✻ Cooked for 13s · done 11:08 AM
-
 ❯ lo medí manual ¿como te paso los  datos?                                      
 
 ● Lo más simple es pegarlos acá en el chat, como te salga. Puede ser texto
