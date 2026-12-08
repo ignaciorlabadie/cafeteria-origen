@@ -665,6 +665,26 @@ const CONTROLES: Control[] = [
     patron: /LIMITE_CUERPO_GRAPHQL\s*=\s*'100kb'/,
     critico: true,
   },
+  {
+    id: 'GQL-09',
+    categoria: 'GraphQL',
+    titulo: 'Límite de alias en la validación (falla 26)',
+    detalle: 'Incluir limiteDeAlias(ALIAS_MAXIMO) en las reglas de validación del servidor.',
+    tipo: 'presente',
+    archivos: ['src/graphql/seguridad.ts'],
+    patron: /limiteDeAlias\(ALIAS_MAXIMO\)/,
+    critico: true,
+  },
+  {
+    id: 'GQL-10',
+    categoria: 'GraphQL',
+    titulo: 'Máximo 10 alias por operación (falla 26)',
+    detalle: 'Definir ALIAS_MAXIMO = 10 en src/graphql/seguridad.ts.',
+    tipo: 'presente',
+    archivos: ['src/graphql/seguridad.ts'],
+    patron: /ALIAS_MAXIMO\s*=\s*10\b/,
+    critico: true,
+  },
 ];
 
 /* ============================== evaluación ============================== */
