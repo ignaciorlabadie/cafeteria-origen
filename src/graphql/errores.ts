@@ -43,6 +43,14 @@ export function noAutenticado(): GraphQLError {
   return errorEsperado('UNAUTHENTICATED', 'Necesitás iniciar sesión.');
 }
 
+/**
+ * Login fallido (spec 008). Es el mismo para usuario inexistente, contraseña
+ * incorrecta o datos inválidos: no revela qué falló (falla 17).
+ */
+export function credencialesInvalidas(): GraphQLError {
+  return errorEsperado('UNAUTHENTICATED', 'Usuario o contraseña incorrectos.');
+}
+
 export function prohibido(): GraphQLError {
   return errorEsperado('FORBIDDEN', 'No tenés permisos para esta operación.');
 }

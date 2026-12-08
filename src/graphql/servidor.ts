@@ -67,7 +67,7 @@ export async function crearMiddlewareGraphQL(opciones: OpcionesServidor = {}): P
   const servidor = crearServidorGraphQL(opciones);
   await servidor.start();
   return expressMiddleware(servidor, {
-    context: async ({ req }) => crearContexto(req),
+    context: async ({ req, res }) => crearContexto(req, res),
   });
 }
 
