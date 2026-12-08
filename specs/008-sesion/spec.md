@@ -6,7 +6,7 @@
 
 **Estado**: Borrador (pendiente de aprobación del grupo en PR)
 
-**Dueño**: D
+**Dueño**: Ramiro Stallone
 
 **Depende de**: 001 (`yo` y contexto). **La usan**: 012 (alias y rate limit), 019 a 022 (front).
 
@@ -56,8 +56,10 @@ cookie recibida.
   sexto (aunque la contraseña sea correcta), **entonces** recibe `TOO_MANY_REQUESTS` con
   «Demasiados intentos. Probá de nuevo en unos minutos.» y no se crea sesión.
 - **CA-9**: **Dado** una sola petición con 6 alias de `login` a la misma cuenta con contraseñas
-  distintas (`a1: login(…) a2: login(…) …`), **cuando** se ejecuta, **entonces** los 5 primeros
-  responden `UNAUTHENTICATED` y el sexto `TOO_MANY_REQUESTS`: cada alias cuenta como un intento
+  incorrectas (`a1: login(…) a2: login(…) …`), **cuando** se ejecuta, **entonces** la respuesta
+  trae un único error `UNAUTHENTICATED` y cuenta exactamente **un** intento: como `login` devuelve
+  `Usuario!`, el primer error anula la mutación y los alias siguientes no se ejecutan. Después de
+  5 peticiones así, la sexta responde `TOO_MANY_REQUESTS`. Los alias no multiplican los intentos
   (falla 26). Se usan 6 alias para quedar por debajo del límite de alias que fija la 012.
 - **CA-10**: **Dado** 5 intentos fallidos desde la misma IP contra cuentas distintas, **cuando** se
   hace el sexto contra otra cuenta, **entonces** recibe `TOO_MANY_REQUESTS` (límite por IP).
@@ -126,8 +128,9 @@ type Mutation {
 
 - **Falla 17 (enumeración de usuarios)**: mismo mensaje y mismo tiempo (hash señuelo) para usuario
   inexistente y contraseña errónea (CA-5, CA-6).
-- **Fuerza bruta y falla 26 (alias)**: el límite se cuenta en el resolver, no por petición HTTP, así
-  que 100 alias en una petición son 100 intentos (CA-9).
+- **Fuerza bruta y falla 26 (alias)**: el límite se cuenta en el resolver, no por petición HTTP: cada
+  ejecución de `login` es un intento. Además, como `login` es no nulo, una petición con 100 alias
+  incorrectos se corta en el primer error y solo gasta un intento (CA-9).
 - **Fijación de sesión**: se regenera el `sid` en cada login (CA-3).
 - **Falla 8 (CSRF)**: `logout` y `login` con sesión previa pasan por `verificarCsrf` (CA-15).
 - **Contadores en memoria**: se pierden al reiniciar y no se comparten entre instancias. Se acepta
