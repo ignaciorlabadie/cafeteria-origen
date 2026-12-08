@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { cerrarSesionesDe } from '../../middleware/sesion';
+import * as comentarios from '../../services/comentarios.service';
 import * as conexion from '../../services/conexion.service';
 import { bloqueado, registrarExito, registrarFallo } from '../../services/intentos.service';
 import { autenticar, cambiarRol } from '../../services/usuarios.service';
@@ -9,6 +10,7 @@ import {
   conErroresDeDominio,
   credencialesInvalidas,
   demasiadosIntentos,
+  entradaInvalida,
   noEncontrado,
   requiereRol,
 } from '../errores';
@@ -19,6 +21,14 @@ import { ROL_INTERNO } from './Usuario';
 const entradaLogin = z.object({
   usuario: z.string().min(1).max(80),
   contrasena: z.string().min(1).max(200),
+});
+
+/** Reseña nueva (spec 007, D2). El autor no es un argumento: sale de la sesión. */
+const LARGO_RESENA = 'La reseña debe tener entre 1 y 500 caracteres.';
+const RANGO_PUNTAJE = 'El puntaje debe estar entre 1 y 5.';
+const entradaResena = z.object({
+  texto: z.string().trim().min(1, LARGO_RESENA).max(500, LARGO_RESENA),
+  puntaje: z.number().int(RANGO_PUNTAJE).min(1, RANGO_PUNTAJE).max(5, RANGO_PUNTAJE),
 });
 
 /** Id de usuario: entero positivo en texto. Cualquier otra cosa no existe (spec 009, D2). */
@@ -53,6 +63,21 @@ export const Mutation: MutationResolvers = {
     };
     sesion.iniciar(datosSesion);
     return datosSesion;
+  },
+
+  /**
+   * Spec 007 (D1, D2). Cualquier rol con sesión, con la lista explícita para
+   * que un rol nuevo no quede habilitado sin decidirlo. Autor = sesión.
+   */
+  crearResena: async (_padre, argumentos, contexto) => {
+    const usuario = requiereRol(contexto, 'cliente', 'barista', 'mozo', 'admin');
+    const entrada = entradaResena.safeParse(argumentos);
+    if (!entrada.success) throw entradaInvalida(entrada.error.issues[0]?.message ?? LARGO_RESENA);
+
+    const { texto, puntaje } = entrada.data;
+    return conErroresDeDominio(() =>
+      comentarios.publicar({ autor: usuario.username, texto, calificacion: puntaje })
+    );
   },
 
   /** Spec 008 (D5). Idempotente: con o sin sesión devuelve `true`. */

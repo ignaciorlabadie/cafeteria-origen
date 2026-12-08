@@ -29,6 +29,36 @@ export async function listar(): Promise<Comentario[]> {
   return rows;
 }
 
+/**
+ * Reseñas para GraphQL (spec 007, D3): solo las completas, de la más nueva a
+ * la más vieja. Una fila vieja con texto o calificación en NULL no rompe la lista.
+ */
+export async function listarResenas(): Promise<Comentario[]> {
+  const { rows } = await db.query<Comentario>(
+    `SELECT * FROM comentarios
+     WHERE texto IS NOT NULL AND calificacion IS NOT NULL
+     ORDER BY creado_en DESC, id DESC`
+  );
+  return rows;
+}
+
+/**
+ * Publica una reseña (spec 007, D2 y D4). El autor lo pone quien llama, a
+ * partir de la sesión. Se vuelve a validar acá por defensa en profundidad; el
+ * texto se guarda recortado pero sin escapar (lo escapa quien lo muestra).
+ */
+export async function publicar({ autor, texto: textoResena, calificacion }: NuevoComentario): Promise<Comentario> {
+  const t = texto(textoResena, 1, 500, 'texto');
+  const c = entero(calificacion, 1, 5, 'puntaje');
+  const { rows } = await db.query<Comentario>(
+    `INSERT INTO comentarios (autor, texto, calificacion)
+     VALUES ($1, $2, $3)
+     RETURNING *`,
+    [autor, t, c]
+  );
+  return rows[0];
+}
+
 /** Crea un comentario. */
 export async function crear({
   autor,

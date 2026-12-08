@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import * as comentarios from '../../services/comentarios.service';
 import * as reportes from '../../services/reportes.service';
 import * as usuarios from '../../services/usuarios.service';
 import type { UsuarioSesion } from '../../tipos';
@@ -27,6 +28,9 @@ const rangoReporte = z.object({
 export const Query: QueryResolvers = {
   /** Usuario de la sesión actual, o `null` si no hay sesión (spec 001, CA-6, CA-7, CA-22). */
   yo: (_padre, _argumentos, contexto) => contexto.usuario,
+
+  /** Spec 007 (D3): pública; solo reseñas completas, de la más nueva a la más vieja. */
+  resenas: () => comentarios.listarResenas(),
 
   /** Spec 009 (D1): todos los usuarios, sin el hash (el mapper no lo tiene). */
   usuarios: async (_padre, _argumentos, contexto) => {
