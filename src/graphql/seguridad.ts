@@ -1,5 +1,12 @@
 import { unwrapResolverError } from '@apollo/server/errors';
-import type { GraphQLFormattedError, ValidationRule } from 'graphql';
+import {
+  GraphQLError,
+  Kind,
+  type FragmentDefinitionNode,
+  type GraphQLFormattedError,
+  type SelectionSetNode,
+  type ValidationRule,
+} from 'graphql';
 import depthLimit from 'graphql-depth-limit';
 import type { ErrorRequestHandler } from 'express';
 
@@ -30,12 +37,79 @@ const MENSAJE_INTERNO = 'Error interno del servidor.';
 /** Falla 27 (spec 013): niveles de anidamiento permitidos; los campos raíz valen 0. */
 export const PROFUNDIDAD_MAXIMA = 6;
 
+/** Falla 26 (spec 012): campos con alias por operación, contando los de los fragmentos. */
+export const ALIAS_MAXIMO = 10;
+
+function mensajeDeAlias(maximo: number): string {
+  return `La consulta supera la cantidad máxima de alias permitida (${maximo}).`;
+}
+
+/**
+ * Regla de validación de la spec 012 (D1, D2). Cuenta los campos con alias de
+ * cada operación, incluidos los que llegan por fragmentos, que suman cada vez
+ * que se usan. El total de cada fragmento se calcula una sola vez: una bomba
+ * de fragmentos no se expande, solo se suman números. Un fragmento en ciclo o
+ * inexistente cuenta 0, porque esos errores ya los reporta la validación
+ * estándar de GraphQL.
+ */
+export function limiteDeAlias(maximo: number): ValidationRule {
+  return (contexto) => ({
+    Document: {
+      leave(documento) {
+        const fragmentos = new Map<string, FragmentDefinitionNode>();
+        for (const definicion of documento.definitions) {
+          if (definicion.kind === Kind.FRAGMENT_DEFINITION) fragmentos.set(definicion.name.value, definicion);
+        }
+
+        const totales = new Map<string, number>();
+        const enCalculo = new Set<string>();
+
+        const aliasDeFragmento = (nombre: string): number => {
+          const guardado = totales.get(nombre);
+          if (guardado !== undefined) return guardado;
+          const fragmento = fragmentos.get(nombre);
+          if (!fragmento || enCalculo.has(nombre)) return 0;
+          enCalculo.add(nombre);
+          const total = aliasDe(fragmento.selectionSet);
+          enCalculo.delete(nombre);
+          totales.set(nombre, total);
+          return total;
+        };
+
+        const aliasDe = (selecciones: SelectionSetNode): number => {
+          let total = 0;
+          for (const seleccion of selecciones.selections) {
+            if (seleccion.kind === Kind.FIELD) {
+              if (seleccion.alias) total += 1;
+              if (seleccion.selectionSet) total += aliasDe(seleccion.selectionSet);
+            } else if (seleccion.kind === Kind.INLINE_FRAGMENT) {
+              total += aliasDe(seleccion.selectionSet);
+            } else {
+              total += aliasDeFragmento(seleccion.name.value);
+            }
+          }
+          return total;
+        };
+
+        for (const definicion of documento.definitions) {
+          if (definicion.kind === Kind.OPERATION_DEFINITION && aliasDe(definicion.selectionSet) > maximo) {
+            contexto.reportError(new GraphQLError(mensajeDeAlias(maximo), { nodes: definicion }));
+          }
+        }
+      },
+    },
+  });
+}
+
 /**
  * Reglas que se suman a la validación estándar de GraphQL. Se evalúan antes
  * de ejecutar: una operación que no las cumple no llega a ningún resolver.
- * Las specs 012 (alias) y 014 (costo) agregan las suyas acá.
+ * La spec 014 (costo) agrega la suya acá.
  */
-export const reglasDeValidacion: ValidationRule[] = [depthLimit(PROFUNDIDAD_MAXIMA)];
+export const reglasDeValidacion: ValidationRule[] = [
+  depthLimit(PROFUNDIDAD_MAXIMA),
+  limiteDeAlias(ALIAS_MAXIMO),
+];
 
 /**
  * Mensajes de las reglas de validación y de Apollo que se reemplazan por uno
@@ -45,6 +119,12 @@ const TRADUCCIONES: ReadonlyArray<{ patron: RegExp; mensaje: string }> = [
   {
     patron: /exceeds maximum operation depth of \d+$/,
     mensaje: `La consulta supera la profundidad máxima permitida (${PROFUNDIDAD_MAXIMA}).`,
+  },
+  {
+    // Falla 26 (spec 012, D3): el mensaje ya es propio; se lista para que la
+    // 017 no lo reemplace por el genérico en producción.
+    patron: /^La consulta supera la cantidad máxima de alias permitida \(\d+\)\.$/,
+    mensaje: mensajeDeAlias(ALIAS_MAXIMO),
   },
   {
     // Falla 29 (spec 015): lo lanza Apollo cuando el cuerpo es un arreglo.

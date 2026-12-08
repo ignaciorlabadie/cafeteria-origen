@@ -76,9 +76,9 @@ queda se reparte entre los otros tres para equilibrar commits:
 | 004-crear-pedido | Tabla `mesas` + `pedidos.mesa_id`, 1–20 ítems × cantidad 1–20, total en API, `PENDIENTE` | ⬜ Spec aprobada (#20) | Juan |
 | 005-seguir-pedido | `pedido(id)` público | ⬜ Spec aprobada (#20) | Juan |
 | 006-cola-transiciones | `pedidos(...)`, `cambiarEstadoPedido`, máquina de estados, migración de estados | ⬜ Spec aprobada (#20) | Juan |
-| 007-resenas | `resenas`, `crearResena` (sesión, 1–500, puntaje 1–5) | ⬜ Spec aprobada (#20) | Ramiro |
-| 008-sesion | `login`, `logout`, `yo`, mismo mensaje de error, rate limit por intento | 🚧 Implementada, PR en revisión | Ramiro |
-| 009-administracion | `usuarios`, `cambiarRol` (no a sí mismo), `reportePorOrigen`, `probarConexion` | ⬜ Spec aprobada (#20) | Ramiro |
+| 007-resenas | `resenas`, `crearResena` (sesión, 1–500, puntaje 1–5) | 🚧 Implementada, PR en revisión | Ramiro |
+| 008-sesion | `login`, `logout`, `yo`, mismo mensaje de error, rate limit por intento | ✅ Mergeada | Ramiro |
+| 009-administracion | `usuarios`, `cambiarRol` (no a sí mismo), `reportePorOrigen`, `probarConexion` | ✅ Mergeada | Ramiro |
 | 010-dataloader | `loaders.ts` + test que cuenta SQL (20 pedidos con productos y mesas) | ⬜ Spec aprobada (#20) | Juan |
 
 **Orden de implementación** (por dependencias): 002 → 003 → 004 → 005 y 006 → 010. La 007, la 008 y la 009 dependen solo de la 001 y pueden ir en paralelo desde el principio. Cada dueño implementa la suya (rojo → verde) con su agente.
@@ -90,7 +90,7 @@ Al cerrar la fase: migrar `tests/{productos,pedidos,auth,reportes}.test.ts` a `/
 | Spec | Falla | Corrección | Estado | Dueño |
 |---|---|---|---|---|
 | 011-introspeccion | 25 | `introspection: false` y sin landing page en producción | ✅ Mergeada | Ignacio |
-| 012-alias-rate | 26 | Límite de alias + rate limit por intento de login | ⬜ Después de la 008 | Ramiro |
+| 012-alias-rate | 26 | [Límite de alias](specs/012-alias-rate/spec.md) + rate limit por intento de login | 🚧 Spec e implementación en PR | Ramiro |
 | 013-profundidad | 27 | Profundidad máxima 6 | ✅ Mergeada | Ignacio |
 | 014-costo | 28 | Límite de costo + `limit` máximo | ⬜ Después de la 002 y la 006 | Emmanuel |
 | 015-batching | 29 | Batching deshabilitado (o máx. 5) | ✅ Mergeada | Ignacio |

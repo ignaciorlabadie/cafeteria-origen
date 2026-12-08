@@ -7,7 +7,7 @@ cubiertas por `npm run test:seguridad`.
 | Falla | Spec | Estado |
 |---|---|---|
 | 25 · Introspección abierta | [011](specs/011-introspeccion/spec.md) | ✅ Corregida |
-| 26 · Abuso de alias | 012 | ⬜ |
+| 26 · Abuso de alias | [012](specs/012-alias-rate/spec.md) | ✅ Corregida |
 | 27 · Consultas profundas | [013](specs/013-profundidad/spec.md) | ✅ Corregida |
 | 28 · Consultas costosas | 014 | ⬜ |
 | 29 · Batching sin límite | [015](specs/015-batching/spec.md) | ✅ Corregida |
@@ -65,6 +65,81 @@ Controles `GQL-01` y `GQL-02` en `npm run check:security`.
   servidor solo acepta consultas registradas de antemano, por su hash, y rechaza cualquier otra.
 - El mensaje de Apollo en producción todavía menciona cómo habilitar la introspección; la spec 017 lo
   reemplaza por un mensaje genérico.
+
+---
+
+## Falla 26 · Abuso de alias
+
+**Qué es.** Un alias le pone otro nombre a un campo dentro de la respuesta, y con eso el mismo campo
+se puede pedir muchas veces en una sola operación:
+
+```graphql
+mutation Alias {
+  a1: login(usuario: "barista", contrasena: "clave1") { id }
+  a2: login(usuario: "barista", contrasena: "clave2") { id }
+  # … a1000
+}
+```
+
+Sirve para dos ataques. El primero es probar muchas contraseñas en una petición, porque un rate limit
+que cuenta peticiones ve una sola. El segundo es multiplicar el trabajo del servidor
+(`p1: productos { … } p2: productos { … } …`) sin mandar más peticiones.
+
+**Cómo se observó** (08/12, app en Docker antes de la 012): `query Once`, con 11 alias de
+`yo { id }`, respondía HTTP 200 y ejecutaba los 11 campos. No había límite: una operación con 1000
+alias también pasaba la validación.
+
+**Cómo se corrigió.** En dos partes:
+
+1. **Límite de alias** (`src/graphql/seguridad.ts`, spec 012). Es una regla de validación propia,
+   porque no hay una dependencia instalada que cuente alias:
+
+   ```ts
+   export const ALIAS_MAXIMO = 10;
+   export const reglasDeValidacion: ValidationRule[] = [
+     depthLimit(PROFUNDIDAD_MAXIMA),
+     limiteDeAlias(ALIAS_MAXIMO),
+   ];
+   ```
+
+   `limiteDeAlias` cuenta los campos con alias de cada operación, también los que llegan por
+   fragmentos. Un fragmento suma sus alias cada vez que se usa, pero su total se calcula una sola
+   vez, así que una «bomba de fragmentos» no se expande: solo se suman números. Como corre en la
+   validación, una operación con más de 10 alias no llega a ningún resolver ni a la base.
+2. **Rate limit por intento** (`src/services/intentos.service.ts`, spec 008). El login cuenta cada
+   ejecución del resolver, no cada petición. Además, como `login` devuelve `Usuario!`, el primer
+   alias que falla corta la mutación y los siguientes no se ejecutan, así que 10 alias incorrectos
+   cuentan un intento.
+
+**Antes y después** (Docker, 08/12):
+
+| Operación | Antes | Después |
+|---|---|---|
+| `query Once` (11 alias) | HTTP 200, se ejecutaban los 11 | HTTP 400, `GRAPHQL_VALIDATION_FAILED`, «La consulta supera la cantidad máxima de alias permitida (10).» |
+| `query Diez` (10 alias) | Se ejecutaba | Se ejecuta |
+| 5 peticiones con 10 `login` incorrectos | — (la 008 ya contaba por intento) | 5 intentos; la 6.ª petición responde `TOO_MANY_REQUESTS` aunque la contraseña sea correcta (verificado con el test CA-9, no en Docker) |
+
+**Tests.** `tests/graphql/seguridad-alias.test.ts` (en `npm run test:seguridad`), CA-1 a CA-9:
+
+- alias escondidos en un fragmento usado dos veces;
+- 11 alias de `login`, que no ejecutan SQL ni cuentan intentos;
+- 1000 alias rechazados en menos de 1 segundo;
+- el mismo mensaje en producción;
+- el caso límite del rate limit.
+
+Controles `GQL-09` y `GQL-10`.
+
+**Reflexión para un proyecto real.**
+
+- El número 10 es una decisión del grupo, no del enunciado. Deja margen al front, que hoy no usa
+  alias, y a la prueba de la 008, que manda 6. Lo correcto es medirlo contra las operaciones reales
+  del cliente y dejarlo apenas por encima.
+- Limitar alias no limita el costo: 10 alias de una lista grande siguen siendo caros. Por eso va
+  junto con el límite de costo (falla 28, spec 014).
+- El rate limit tiene que contar lo que se quiere proteger (intentos de contraseña), no la unidad de
+  transporte (peticiones HTTP). En GraphQL una petición puede contener muchas acciones.
+- Con operaciones persistidas (solo se aceptan consultas registradas por hash), este ataque
+  desaparece casi por completo: el cliente no puede escribir operaciones propias.
 
 ---
 
