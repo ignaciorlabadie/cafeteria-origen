@@ -9,6 +9,14 @@ const ROL_PUBLICO: Record<RolInterno, RolGraphQL> = {
   cliente: 'CLIENTE',
 };
 
+/** El enum del contrato, al valor que guarda la base (spec 009, D2). */
+export const ROL_INTERNO: Record<RolGraphQL, RolInterno> = {
+  ADMIN: 'admin',
+  BARISTA: 'barista',
+  MOZO: 'mozo',
+  CLIENTE: 'cliente',
+};
+
 /** `Usuario` se resuelve a partir del usuario de la sesión (`UsuarioSesion`). */
 export const Usuario: UsuarioResolvers = {
   id: (usuario) => String(usuario.id),

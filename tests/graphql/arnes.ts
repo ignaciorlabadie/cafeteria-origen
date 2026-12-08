@@ -9,16 +9,17 @@ import type { UsuarioSesion } from '../../src/tipos';
  * Arnés para probar resolvers sin HTTP (spec 001, D9).
  *
  * Ejecuta operaciones con `server.executeOperation` usando un contexto armado
- * a mano para cada perfil: anónimo, cliente, barista o admin. Así cada spec
+ * a mano para cada perfil: anónimo, cliente, barista, mozo o admin. Así cada spec
  * prueba la autorización sin cookies ni login.
  */
 
-export type Perfil = 'anonimo' | 'cliente' | 'barista' | 'admin';
+export type Perfil = 'anonimo' | 'cliente' | 'barista' | 'mozo' | 'admin';
 
 /** Usuarios de prueba de cada perfil (plan.md, sección Modelo). */
 export const USUARIOS_DE_PRUEBA: Record<Exclude<Perfil, 'anonimo'>, UsuarioSesion> = {
   cliente: { id: 101, username: 'cliente_prueba', rol: 'cliente', nombre: 'Cliente' },
   barista: { id: 102, username: 'barista_prueba', rol: 'barista', nombre: 'Barista' },
+  mozo: { id: 104, username: 'mozo_prueba', rol: 'mozo', nombre: 'Mozo' },
   admin: { id: 103, username: 'admin_prueba', rol: 'admin', nombre: 'Admin' },
 };
 

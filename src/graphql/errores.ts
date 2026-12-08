@@ -2,6 +2,7 @@ import { GraphQLError } from 'graphql';
 
 import type { Contexto } from './contexto';
 import type { Rol, UsuarioSesion } from '../tipos';
+import { ErrorValidacion } from '../validacion';
 
 /**
  * Errores esperados de la API (spec 001, D5).
@@ -75,4 +76,18 @@ export function requiereRol(contexto: Contexto, ...roles: Rol[]): UsuarioSesion 
   if (!usuario) throw noAutenticado();
   if (!roles.includes(usuario.rol)) throw prohibido();
   return usuario;
+}
+
+/**
+ * Ejecuta una llamada al dominio y traduce su `ErrorValidacion` (el 400 del
+ * TP4) a `BAD_USER_INPUT` con el mismo mensaje. Así un error esperado nunca
+ * termina como `INTERNAL_SERVER_ERROR`. Cualquier otro error sigue de largo.
+ */
+export async function conErroresDeDominio<T>(llamada: () => Promise<T>): Promise<T> {
+  try {
+    return await llamada();
+  } catch (err) {
+    if (err instanceof ErrorValidacion) throw entradaInvalida(err.message);
+    throw err;
+  }
 }

@@ -6,9 +6,10 @@
 
 **Estado**: Borrador (pendiente de aprobación del grupo en PR)
 
-**Dueño**: D
+**Dueño**: Ramiro Stallone
 
-**Depende de**: 001; usa datos de pedidos de la 004 para el reporte.
+**Depende de**: 001 y 008 (login, para CA-7). Los tests del reporte insertan los pedidos por SQL,
+así que no depende de la 004.
 
 **Entrada**: el administrador lista usuarios, cambia roles (nunca el propio), consulta cuánto se
 vendió por origen de café en un rango de fechas y prueba la conexión con un host de una lista

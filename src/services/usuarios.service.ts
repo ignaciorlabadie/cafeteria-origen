@@ -1,7 +1,8 @@
 import bcrypt from 'bcryptjs';
 
 import * as db from '../db';
-import type { Usuario } from '../tipos';
+import type { Rol, Usuario } from '../tipos';
+import { ErrorValidacion } from '../validacion';
 
 const RONDAS = 12;
 
@@ -79,6 +80,25 @@ export async function cambiarPassword(id: number, nuevaPassword: string): Promis
   const { rows } = await db.query<Usuario>(
     'UPDATE usuarios SET password = $1 WHERE id = $2 RETURNING *',
     [hash, id]
+  );
+  return rows[0] || null;
+}
+
+/**
+ * Cambia el rol de un usuario (spec 009, D2). Nadie se cambia su propio rol
+ * (falla 19). Devuelve `null` si el usuario no existe.
+ */
+export async function cambiarRol(
+  adminId: number,
+  usuarioId: number,
+  rol: Rol
+): Promise<Pick<Usuario, 'id' | 'username' | 'rol' | 'nombre'> | null> {
+  if (usuarioId === adminId) {
+    throw new ErrorValidacion('No podés cambiar tu propio rol.');
+  }
+  const { rows } = await db.query<Pick<Usuario, 'id' | 'username' | 'rol' | 'nombre'>>(
+    'UPDATE usuarios SET rol = $1 WHERE id = $2 RETURNING id, username, rol, nombre',
+    [rol, usuarioId]
   );
   return rows[0] || null;
 }
