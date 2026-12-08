@@ -83,3 +83,45 @@ export async function ticketPromedio(): Promise<{ promedio: Numerico }> {
   );
   return rows[0];
 }
+
+export interface FilaReporteOrigen {
+  origen: string;
+  unidades: number;
+  facturado: number;
+}
+
+/** Rango de fechas del reporte, ya validado (`AAAA-MM-DD`, ambas inclusivas). */
+export interface RangoFechas {
+  desde: string | null;
+  hasta: string | null;
+}
+
+/**
+ * Unidades y facturación por origen de café (spec 009, D3).
+ *
+ * Excluye pastelería (sin variedad) y pedidos cancelados, y usa el precio
+ * unitario guardado en cada ítem. `hasta` cubre todo el día. Las fechas llegan
+ * validadas y viajan como parámetros, nunca dentro del texto SQL.
+ */
+export async function porOrigen({ desde, hasta }: RangoFechas): Promise<FilaReporteOrigen[]> {
+  const { rows } = await db.query<{ origen: string; unidades: Numerico; facturado: Numerico }>(
+    `SELECT pr.variedad AS origen,
+            SUM(pi.cantidad) AS unidades,
+            SUM(pi.cantidad * pi.precio_unitario) AS facturado
+       FROM pedido_items pi
+       JOIN pedidos p ON p.id = pi.pedido_id
+       JOIN productos pr ON pr.id = pi.producto_id
+      WHERE pr.variedad IS NOT NULL
+        AND p.estado <> 'CANCELADO'
+        AND ($1::date IS NULL OR p.creado_en >= $1::date)
+        AND ($2::date IS NULL OR p.creado_en < $2::date + 1)
+      GROUP BY pr.variedad
+      ORDER BY facturado DESC`,
+    [desde, hasta]
+  );
+  return rows.map((fila) => ({
+    origen: fila.origen,
+    unidades: Math.round(Number(fila.unidades)),
+    facturado: Math.round(Number(fila.facturado)),
+  }));
+}

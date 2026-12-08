@@ -6,6 +6,8 @@ import { spawn } from 'child_process';
 import config from '../config';
 import * as catalogo from '../services/catalogo.service';
 import * as usuarios from '../services/usuarios.service';
+// CMD-03: lista blanca de hosts, compartida con GraphQL (spec 009, D4).
+import { HOSTS_PERMITIDOS } from '../services/conexion.service';
 import { requiereSesion, requiereRol } from '../middleware/auth';
 import {
   texto,
@@ -32,8 +34,6 @@ const MIME_IMAGENES: Record<string, Buffer[]> = {
   'image/webp': [Buffer.from('RIFF')],
 };
 
-// CMD-03: lista blanca de hosts; cualquier otra entrada se rechaza.
-const HOSTS_PERMITIDOS = ['127.0.0.1', 'proveedor.origen.com'];
 
 /**
  * Rutas del panel de administración.
