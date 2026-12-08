@@ -36,7 +36,8 @@ habilitado sin decidirlo.
 
 **D2 · Validación.** Zod en el resolver:
 `texto: z.string().trim().min(1, MSG).max(500, MSG)`, `puntaje: z.number().int().min(1, MSG2).max(5,
-MSG2)`, con los mensajes de la tabla de errores y `validar()` de la 002. El servicio `publicar()`
+MSG2)`, con los mensajes de la tabla de errores; si falla, `entradaInvalida()` con el mensaje del
+primer problema (igual que la 009: no depende de `validar()` de la 002). El servicio `publicar()`
 vuelve a validar con `texto()`/`entero()` de `src/validacion.ts` (defensa en profundidad, como el
 TP4).
 

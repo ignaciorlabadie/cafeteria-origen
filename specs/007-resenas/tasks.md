@@ -10,7 +10,7 @@ Orden TDD: `test: 007 resenas (rojo)` y `feat: 007 resenas (verde)`.
 
 - [ ] T001 Agregar `tests/graphql/resenas.test.ts` al script `test`
 - [ ] T002 [P] [US1] **CA-1** (3 reseñas, orden descendente, `creadaEn` ISO), **CA-2** (fila con `calificacion NULL` insertada con SQL no aparece)
-- [ ] T003 [P] [US2] **CA-3** (perfil cliente → `autor: "cliente_prueba"`, primera de la lista), **CA-4** (los 4 roles; el perfil `mozo` lo agrega la 006 al arnés: si la 006 no está mergeada, se agrega acá), **CA-5** (anónimo → `UNAUTHENTICATED`, sin filas nuevas), **CA-6** (argumento `autor` → error de validación)
+- [ ] T003 [P] [US2] **CA-3** (perfil cliente → `autor: "cliente_prueba"`, primera de la lista), **CA-4** (los 4 roles; el perfil `mozo` ya está en el arnés desde la 009), **CA-5** (anónimo → `UNAUTHENTICATED`, sin filas nuevas), **CA-6** (argumento `autor` → error de validación)
 - [ ] T004 [P] [US3] **CA-7** (`""` y `"   "`), **CA-8** (501 rechaza, 500 acepta), **CA-9** (0, 6, -1), **CA-10** (`"  hola  "` → `"hola"`)
 - [ ] T005 [P] [US4] **CA-11** (payload `<img src=x onerror=alert(1)>` vuelve idéntico), **CA-12** (`'); DROP TABLE comentarios; --` literal y la tabla sigue), **CA-13**
 - [ ] T006 Correr `npm test`, confirmar el rojo y commitear
