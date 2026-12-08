@@ -97,10 +97,11 @@ describe('Spec 001 · esquema publicado (resolvers)', () => {
     expect(error?.extensions?.stacktrace).toBeUndefined();
   });
 
-  test('CA-14: una mutación sin spec (login) responde NOT_IMPLEMENTED', async () => {
+  test('CA-14: una mutación sin spec (cambiarEstadoPedido) responde NOT_IMPLEMENTED', async () => {
     const resultado = await ejecutar(
-      'mutation Login($u: String!, $c: String!) { login(usuario: $u, contrasena: $c) { id } }',
-      { u: 'admin', c: 'admin' }
+      'mutation Avanzar($id: ID!) { cambiarEstadoPedido(id: $id, estado: LISTO) { id } }',
+      { id: '1' },
+      'admin'
     );
     expect(codigoDeError(resultado)).toBe('NOT_IMPLEMENTED');
   });

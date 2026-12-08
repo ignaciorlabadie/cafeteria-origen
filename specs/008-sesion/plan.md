@@ -77,8 +77,13 @@ y recortada; IP). Un registro viejo (fuera de la ventana) se descarta al consult
 El mensaje «Usuario o contraseña incorrectos.» se agrega como constructor en `errores.ts`
 (`credencialesInvalidas()`, código `UNAUTHENTICATED`).
 
-**D4 · Alias (CA-9).** Los campos de una `mutation` se ejecutan en serie, así que el contador ve los
-alias en orden y el resultado es determinista.
+**D4 · Alias (CA-9).** Los campos de una `mutation` se ejecutan en serie. Como `login` devuelve
+`Usuario!`, un error en un alias se propaga hasta la raíz (`data: null`) y graphql-js deja de ejecutar
+los alias siguientes: una petición con N alias incorrectos ejecuta el resolver una sola vez y cuenta un
+solo intento. Se comprobó con graphql 16 (3 alias con `Usuario!` → 1 ejecución; con `Usuario` → 3).
+La versión anterior de este plan suponía que se ejecutaban todos y la CA-9 pedía «5 + 1» en una
+sola petición, algo imposible con el contrato. El contador igual vive en el resolver, así que el
+límite vale por intento aunque cambie la nulabilidad.
 
 **D5 · `logout`.** `sesion.cerrar()` y `true`, con o sin sesión.
 
