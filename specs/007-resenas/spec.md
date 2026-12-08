@@ -6,9 +6,9 @@
 
 **Estado**: Borrador (pendiente de aprobación del grupo en PR)
 
-**Dueño**: C
+**Dueño**: Ramiro Stallone
 
-**Depende de**: 001. Para iniciar sesión en los tests de integración usa el login REST hasta la 008.
+**Depende de**: 001 y 008 (ya mergeadas). Los tests usan el arnés con perfiles, sin login HTTP.
 
 **Entrada**: cualquiera puede leer las reseñas; solo un usuario con sesión puede publicar una, con
 texto de 1 a 500 caracteres y puntaje de 1 a 5. El autor es el usuario de la sesión. El texto se
