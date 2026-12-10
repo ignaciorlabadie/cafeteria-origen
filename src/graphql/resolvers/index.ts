@@ -1,6 +1,7 @@
 import type { Resolvers } from '../generated/tipos';
 import { Mutation } from './Mutation';
 import { mutacionesPendientes, queriesPendientes } from './pendientes';
+import { Producto } from './Producto';
 import { Query } from './Query';
 import { Resena } from './Resena';
 import { mutacionesDeTest } from './Test';
@@ -16,5 +17,6 @@ export function crearResolvers({ conMutacionesDeTest }: { conMutacionesDeTest: b
     Mutation: { ...mutacionesPendientes, ...Mutation, ...(conMutacionesDeTest ? mutacionesDeTest : {}) },
     Usuario,
     Resena,
+    Producto,
   };
 }
