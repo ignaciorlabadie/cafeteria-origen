@@ -2,11 +2,13 @@ import * as db from '../db';
 import { calcularPrecio, PRECIO_POR_GRAMO } from '../catalogo';
 import type { DatosProducto, Producto, ProductoConPrecio } from '../tipos';
 
-/** Filtros del menú, tal como llegan en la query string. */
+/** Filtros del menú, tal como llegan en la query string o en el input de GraphQL. */
 export interface FiltrosCatalogo {
   tipo?: string;
   variedad?: string;
   q?: string;
+  /** Precio máximo ya calculado (`calcularPrecio()`), el límite es inclusivo. */
+  precioMax?: number;
 }
 
 /** Datos que manda el panel de administración al crear o editar. */
@@ -20,7 +22,7 @@ const VARIEDADES_VALIDAS: string[] = Object.keys(PRECIO_POR_GRAMO);
 
 /** Lista productos aplicando los filtros del menú. */
 export async function listar(filtros: FiltrosCatalogo = {}): Promise<ProductoConPrecio[]> {
-  const { tipo, variedad, q } = filtros;
+  const { tipo, variedad, q, precioMax } = filtros;
 
   if (tipo && !TIPOS_VALIDOS.includes(tipo)) return [];
   if (variedad && !VARIEDADES_VALIDAS.includes(variedad)) return [];
@@ -52,7 +54,16 @@ export async function listar(filtros: FiltrosCatalogo = {}): Promise<ProductoCon
 
   const { rows } = await db.query<Producto>(sql, valores);
 
-  return rows.map((p) => ({ ...p, precio: calcularPrecio(p) }));
+  let productos = rows.map((p) => ({ ...p, precio: calcularPrecio(p) }));
+
+  // `precioMax` se filtra en memoria: el precio no está guardado, se deriva
+  // con `calcularPrecio()` (spec 002, D4; spec 003, FR-001). Con pocos
+  // productos el costo es despreciable y nunca hay consulta SQL extra.
+  if (precioMax !== undefined && Number.isFinite(precioMax)) {
+    productos = productos.filter((p) => p.precio <= precioMax);
+  }
+
+  return productos;
 }
 
 /** Obtiene un producto por id. */
@@ -60,7 +71,10 @@ export async function obtener(id: Id): Promise<ProductoConPrecio | null> {
   const idNumerico = Number(id);
   if (!Number.isInteger(idNumerico) || idNumerico <= 0) return null;
 
-  const { rows } = await db.query<Producto>('SELECT * FROM productos WHERE id = $1', [idNumerico]);
+  const { rows } = await db.query<Producto>(
+    'SELECT * FROM productos WHERE id = $1 AND activo = true',
+    [idNumerico]
+  );
   if (!rows[0]) return null;
   return { ...rows[0], precio: calcularPrecio(rows[0]) };
 }

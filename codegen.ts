@@ -16,7 +16,7 @@ const config: CodegenConfig = {
         // Contexto de cada petición (usuario de la sesión y loaders).
         contextType: '../contexto#Contexto',
         // `yo` devuelve el usuario de la sesión; `Resena`, la fila de `comentarios` (spec 007).
-        mappers: { Usuario: '../../tipos#UsuarioSesion', Resena: '../../tipos#Comentario' },
+        mappers: { Usuario: '../../tipos#UsuarioSesion', Resena: '../../tipos#Comentario', Producto: '../../tipos#ProductoConPrecio' },
         // Enums como uniones de texto ('ADMIN' | 'BARISTA' ...), sin enums de TS.
         enumsAsTypes: true,
         useTypeImports: true,

@@ -5,7 +5,16 @@ import * as reportes from '../../services/reportes.service';
 import * as usuarios from '../../services/usuarios.service';
 import type { UsuarioSesion } from '../../tipos';
 import { entradaInvalida, requiereRol } from '../errores';
+import { validar, filtroProductosSchema } from '../validacion';
+import * as catalogo from '../../services/catalogo.service';
 import type { QueryResolvers } from '../generated/tipos';
+
+/** `EXPRESO`/`FILTRADO`/`PASTELERIA` → `espresso`/`filtrado`/`pasteleria` (columna `tipo`). */
+const TIPO_A_DB: Record<'EXPRESO' | 'FILTRADO' | 'PASTELERIA', 'espresso' | 'filtrado' | 'pasteleria'> = {
+  EXPRESO: 'espresso',
+  FILTRADO: 'filtrado',
+  PASTELERIA: 'pasteleria',
+};
 
 const FORMATO_FECHA = 'Las fechas deben tener el formato AAAA-MM-DD.';
 
@@ -52,4 +61,20 @@ export const Query: QueryResolvers = {
     }
     return reportes.porOrigen({ desde, hasta });
   },
+
+  /** Spec 002: catálogo público con filtros (tipo, origen, texto, precio máximo). */
+  productos: async (_padre, { filtro }, _contexto) => {
+    const valido = validar(filtroProductosSchema, filtro);
+    const { tipo, origen, texto, precioMax } = valido ?? {};
+    const q = texto ? texto.trim() : undefined;
+    return catalogo.listar({
+      tipo: tipo ? TIPO_A_DB[tipo] : undefined,
+      variedad: origen ?? undefined,
+      q,
+      precioMax: precioMax ?? undefined,
+    });
+  },
+
+  /** Spec 002: detalle de un producto por id. Público: conocer el id alcanza (spec 002, CA-5). */
+  producto: async (_padre, { id }) => catalogo.obtener(id),
 };
