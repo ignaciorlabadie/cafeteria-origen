@@ -685,6 +685,16 @@ const CONTROLES: Control[] = [
     patron: /ALIAS_MAXIMO\s*=\s*10\b/,
     critico: true,
   },
+  {
+    id: 'DOM-01',
+    categoria: 'Dominio',
+    titulo: 'El precio se calcula solo con calcularPrecio() (spec 003)',
+    detalle: 'Los resolvers de GraphQL no hacen cuentas con precio_base ni precio_por_gramo.',
+    tipo: 'ausente',
+    archivos: ['src/graphql'],
+    patron: /precio_base|precio_por_gramo/,
+    critico: true,
+  },
 ];
 
 /* ============================== evaluación ============================== */

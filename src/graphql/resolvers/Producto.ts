@@ -1,4 +1,4 @@
-import { NOTAS_ORIGEN } from '../../catalogo';
+import { calcularPrecio, NOTAS_ORIGEN } from '../../catalogo';
 import type { ProductoConPrecio } from '../../tipos';
 import type { ProductoResolvers } from '../generated/tipos';
 
@@ -19,8 +19,8 @@ export const Producto: ProductoResolvers = {
   tamanio: (producto) => producto.tamano,
   gramosCafe: (producto) => producto.gramos,
 
-  /** Precio de dominio: ya lo calculó el servicio con `calcularPrecio()` (spec 003, FR-001). */
-  precio: (producto) => producto.precio,
+  /** Precio de dominio: se recalcula con `calcularPrecio()` y se redondea a entero (spec 003, D1, FR-001, FR-004). */
+  precio: (producto) => Math.round(calcularPrecio(producto)),
 
   /** Origen del café con su descripción, o `null` para pastelería (spec 003, FR-003). */
   variedad: (producto) => {
