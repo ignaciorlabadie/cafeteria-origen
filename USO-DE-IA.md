@@ -18,6 +18,7 @@ entradas, y al menos 2 sobre las fallas 25 a 32.
 | 6 | 07/12 | Ignacio · Claude Code | 001 → 015 (falla 29) | `formatError` trataba un error del cliente como error interno |
 | 7 | 07/12 | Ignacio · Claude Code | 013 (falla 27) | Expresión regular rota al generar código con un script |
 | 8 | 07/12 | Ignacio · Claude Code | 001 → 017 (fallas 5–7 y 31) | `formatError` dejaba pasar mensajes que repiten la entrada |
+| 9 | 11/12 | Ignacio · Claude Code | 023 (opcional) | Tests en rojo que no compilaban, y un amend que metió código en el commit del test |
 
 ---
 
@@ -141,6 +142,28 @@ entradas, y al menos 2 sobre las fallas 25 a 32.
   mensaje fijo en todos los entornos; los `BAD_USER_INPUT` de los resolvers (con `path`) conservan el
   suyo. Lección: una lista blanca por código no alcanza cuando el código lo comparten la librería y
   nuestro dominio.
+
+
+## 9. Tests en rojo que no compilaban, y un amend que metió código en el commit del test
+
+- **Qué se pidió**: implementar la spec 023 (menú de mesa React del TP3 migrado a GraphQL) con el
+  ciclo `spec` → `chore` (import) → `test (rojo)` → `feat (verde)`.
+- **Qué devolvió**: el commit rojo con 33 tests fallando por las razones correctas (faltaban
+  `consultar` y las operaciones). Pero el helper de MSW `errorGraphql` devolvía un tipo demasiado
+  amplio (`HttpResponse<JsonBodyType>`), y TypeScript lo rechazaba en 11 lugares de los tests.
+- **Qué estaba mal**: Vitest no chequea tipos, así que los tests corrían, pero `npm run build`
+  (`tsc -b` estricto, que incluye `src/test`) fallaba. Al corregirlo, el agente hizo `git commit
+  --amend` sobre el rojo y se coló el borrado de `src/schemas/error.ts`, que había quedado en
+  *staging* desde antes y es código de la implementación. Eso rompía la regla 2 de `AGENTS.md`: el
+  test en rojo y el código no van en el mismo commit.
+- **Cómo se detectó**: el tipo, al correr `npm run build` antes del commit verde. El archivo que no
+  correspondía, al revisar `git show --stat` del commit corregido: aparecía un archivo fuera de
+  `src/test/`.
+- **Cómo se corrigió**: se tipó el cuerpo del helper (`HttpResponse.json<CuerpoError>`) sin tocar
+  ninguna aserción, y como el rojo todavía no se había subido, se agregó a ese commit. Después se
+  restauró `error.ts` en el rojo y el borrado pasó al verde. Se verificó que el rojo toca solo
+  archivos de `src/test/`. Lección: el rojo también tiene que compilar, así que `tsc` va antes
+  del commit del test. Y antes de un `--amend` hay que mirar qué hay en *staging*.
 
 ---
 
