@@ -3,7 +3,7 @@
 > Único lugar para saber en qué fase está el trabajo y qué sigue.
 > Si una tarea no está en `specs/NNN-nombre/spec.md`, no se implementa.
 >
-> Entrega: **21/12/2026** · Herramienta SDD: **Spec-Kit** · Última actualización: 08/12/2026
+> Entrega: **21/12/2026** · Herramienta SDD: **Spec-Kit** · Última actualización: 11/12/2026
 
 ## Cómo trabaja el equipo
 
@@ -43,9 +43,9 @@ queda se reparte entre los otros tres para equilibrar commits:
 |---|---|---|---|
 | 0 · Infraestructura | 07–09/12 | Spec-Kit, AGENTS.md, deps, Vitest + PGlite, contador de queries, CI sin Docker | ✅ Mergeada (PR #17) |
 | 1 · Esquema base | 09–10/12 | SDL, codegen, contexto, errores, `formatError`, `/graphql` montado | ✅ Mergeada (#18 spec, #19 implementación) |
-| 2 · Funcionalidades | 10–15/12 | Specs 002–010 | 🚧 Specs aprobadas (#20); 008 implementada |
-| 3 · Seguridad GraphQL | 14–17/12 | Fallas 25–32 (specs 011–018) + batería TP4 migrada | 🚧 5 de 8 mergeadas (#22–#27) |
-| 4 · Front | 15–18/12 | `graphql.js`, `barra.html`, admin, E2E Playwright | ⬜ Sin specs |
+| 2 · Funcionalidades | 10–15/12 | Specs 002–010 | 🚧 002, 007, 008 y 009 mergeadas; faltan 003 (tests), 004, 005, 006 y 010 |
+| 3 · Seguridad GraphQL | 14–17/12 | Fallas 25–32 (specs 011–018) + batería TP4 migrada | 🚧 6 de 8 mergeadas (#22–#27, #31); 016 con spec aprobada (#32); 014 sin spec |
+| 4 · Front | 15–18/12 | `graphql.js`, `barra.html`, admin, E2E Playwright | 🚧 Spec 020 aprobada (#33); 019, 021 y 022 sin spec; 023 (opcional) en curso |
 | 5 · Cierre | 18–21/12 | Documentación, bitácora, sesiones, video, `dev` → `main` | ⬜ |
 
 ## Fase 0 — Infraestructura
@@ -71,12 +71,12 @@ queda se reparte entre los otros tres para equilibrar commits:
 
 | Spec | Contenido | Estado | Dueño |
 |---|---|---|---|
-| 002-catalogo | `productos(filtro)` parametrizado, `producto(id)` → null | ⬜ Spec aprobada (#20) | Emmanuel |
-| 003-precio-dominio | `precio` desde `calcularPrecio()` (expreso mediano Colombia = 7360) | ⬜ Spec aprobada (#20) | Emmanuel |
+| 002-catalogo | `productos(filtro)` parametrizado, `producto(id)` → null | ✅ Mergeada (#34) | Emmanuel |
+| 003-precio-dominio | `precio` desde `calcularPrecio()` (expreso mediano Colombia = 7360) | 🚧 El resolver `precio` entró con la 002; faltan los tests `CA-n` propios (rojo → verde) | Emmanuel |
 | 004-crear-pedido | Tabla `mesas` + `pedidos.mesa_id`, 1–20 ítems × cantidad 1–20, total en API, `PENDIENTE` | ⬜ Spec aprobada (#20) | Juan |
 | 005-seguir-pedido | `pedido(id)` público | ⬜ Spec aprobada (#20) | Juan |
 | 006-cola-transiciones | `pedidos(...)`, `cambiarEstadoPedido`, máquina de estados, migración de estados | ⬜ Spec aprobada (#20) | Juan |
-| 007-resenas | `resenas`, `crearResena` (sesión, 1–500, puntaje 1–5) | 🚧 Implementada, PR en revisión | Ramiro |
+| 007-resenas | `resenas`, `crearResena` (sesión, 1–500, puntaje 1–5) | ✅ Mergeada (#30) | Ramiro |
 | 008-sesion | `login`, `logout`, `yo`, mismo mensaje de error, rate limit por intento | ✅ Mergeada | Ramiro |
 | 009-administracion | `usuarios`, `cambiarRol` (no a sí mismo), `reportePorOrigen`, `probarConexion` | ✅ Mergeada | Ramiro |
 | 010-dataloader | `loaders.ts` + test que cuenta SQL (20 pedidos con productos y mesas) | ⬜ Spec aprobada (#20) | Juan |
@@ -90,11 +90,11 @@ Al cerrar la fase: migrar `tests/{productos,pedidos,auth,reportes}.test.ts` a `/
 | Spec | Falla | Corrección | Estado | Dueño |
 |---|---|---|---|---|
 | 011-introspeccion | 25 | `introspection: false` y sin landing page en producción | ✅ Mergeada | Ignacio |
-| 012-alias-rate | 26 | [Límite de alias](specs/012-alias-rate/spec.md) + rate limit por intento de login | 🚧 Spec e implementación en PR | Ramiro |
+| 012-alias-rate | 26 | [Límite de alias](specs/012-alias-rate/spec.md) + rate limit por intento de login | ✅ Mergeada (#31) | Ramiro |
 | 013-profundidad | 27 | Profundidad máxima 6 | ✅ Mergeada | Ignacio |
 | 014-costo | 28 | Límite de costo + `limit` máximo | ⬜ Después de la 002 y la 006 | Emmanuel |
 | 015-batching | 29 | Batching deshabilitado (o máx. 5) | ✅ Mergeada | Ignacio |
-| 016-auth-campo | 30 | Rol controlado en `Mesa.pedidos` y campos sensibles | ⬜ Después de la 006 | Juan |
+| 016-auth-campo | 30 | Rol controlado en `Mesa.pedidos` y campos sensibles | 📝 Spec aprobada (#32); implementación después de la 006 | Juan |
 | 017-sugerencias | 31 | Sin "Did you mean" en producción | ✅ Mergeada | Ignacio |
 | 018-tamano | 32 | Body máximo 100 KB | ✅ Mergeada | Ignacio |
 
@@ -105,10 +105,10 @@ Además: migrar `tests/seguridad*.test.ts` a GraphQL y ampliar `scripts/check-se
 | Spec | Contenido | Estado | Dueño |
 |---|---|---|---|
 | 019-front-cliente | `public/js/graphql.js` (`consultar`), migrar `app.js` | ⬜ | Emmanuel |
-| 020-barra | `barra.html`: cola en una consulta, avanzar estado, polling 10 s | ⬜ | Juan |
+| 020-barra | `barra.html`: cola en una consulta, avanzar estado, polling 10 s | 📝 Spec aprobada (#33); implementación después de la 006 y la 019 | Juan |
 | 021-front-admin | Migrar `admin.js` (imágenes siguen por REST) | ⬜ | Ramiro |
 | 022-e2e | Playwright: cliente envía pedido; barista lo pasa a LISTO | ⬜ | Emmanuel |
-| (opcional) | Menú de mesa React del TP3 con MSW GraphQL (+10) | ⬜ | — |
+| 023-menu-mesa-graphql (opcional) | Menú de mesa React del TP3 en `menu-mesa/`, con MSW GraphQL (+10) | 🚧 En curso | Ignacio |
 
 ## Fase 5 — Cierre
 
