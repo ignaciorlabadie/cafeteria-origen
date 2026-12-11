@@ -8,7 +8,6 @@ const productos = [
     tipo: 'expreso',
     nombre: 'Expreso Pocillo Brasil',
     tamanio: 'Pocillo',
-    gramosCafe: 18,
     variedad: {
       nombre: 'Brasil',
       descripcion: 'Acidez baja, cuerpo cremoso y notas a chocolate y nuez',
@@ -20,7 +19,6 @@ const productos = [
     tipo: 'filtrado',
     nombre: 'Filtrado Pocillo Colombia',
     tamanio: 'Pocillo',
-    gramosCafe: 6,
     variedad: {
       nombre: 'Colombia',
       descripcion:
@@ -33,7 +31,6 @@ const productos = [
     tipo: 'expreso',
     nombre: 'Expreso Mediano Colombia',
     tamanio: 'Mediano',
-    gramosCafe: 27,
     variedad: {
       nombre: 'Colombia',
       descripcion:
@@ -46,7 +43,6 @@ const productos = [
     tipo: 'filtrado',
     nombre: 'Filtrado Mediano Etiopia',
     tamanio: 'Mediano',
-    gramosCafe: 15,
     variedad: {
       nombre: 'Etiopia',
       descripcion: 'Acidez alta, cuerpo ligero y notas florales y frutales',

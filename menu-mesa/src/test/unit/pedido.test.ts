@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { crearCuerpoPedido } from '../../domain/pedido'
+import { crearVariablesPedido } from '../../domain/pedido'
 import type { ItemCarrito } from '../../domain/carrito'
 
 const expreso: ItemCarrito = {
@@ -16,29 +16,31 @@ const muffin: ItemCarrito = {
   cantidad: 1,
 }
 
-describe('crearCuerpoPedido', () => {
-  it('incluye mesaId y mapea los items cuando hay mesa', () => {
-    expect(crearCuerpoPedido([expreso, muffin], 4)).toEqual({
-      mesaId: 4,
-      items: [
-        { productoId: 5, cantidad: 2 },
-        { productoId: 19, cantidad: 1 },
-      ],
+describe('crearVariablesPedido', () => {
+  it('CA-2: arma el input con la mesa y los ids como texto', () => {
+    expect(crearVariablesPedido([expreso, muffin], 4)).toEqual({
+      input: {
+        mesaId: 4,
+        items: [
+          { productoId: '5', cantidad: 2 },
+          { productoId: '19', cantidad: 1 },
+        ],
+      },
     })
   })
 
-  it('omite mesaId cuando el pedido es para retirar', () => {
-    const cuerpo = crearCuerpoPedido([expreso], null)
+  it('CA-14: omite mesaId cuando el pedido es para retirar', () => {
+    const variables = crearVariablesPedido([expreso], null)
 
-    expect(cuerpo).toEqual({
-      items: [{ productoId: 5, cantidad: 2 }],
+    expect(variables).toEqual({
+      input: { items: [{ productoId: '5', cantidad: 2 }] },
     })
-    expect(cuerpo).not.toHaveProperty('mesaId')
+    expect(variables.input).not.toHaveProperty('mesaId')
   })
 
-  it('no incluye datos del carrito que la API no necesita', () => {
-    const cuerpo = crearCuerpoPedido([expreso], 4)
+  it('CA-2: no manda datos del carrito que la API no necesita (ni nombre ni precio)', () => {
+    const variables = crearVariablesPedido([expreso], 4)
 
-    expect(cuerpo.items[0]).toEqual({ productoId: 5, cantidad: 2 })
+    expect(variables.input.items[0]).toEqual({ productoId: '5', cantidad: 2 })
   })
 })

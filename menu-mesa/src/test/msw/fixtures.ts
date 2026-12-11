@@ -1,3 +1,4 @@
+import type { Pedido } from '../../schemas/pedidoSchema'
 import type { Producto } from '../../schemas/productoSchema'
 
 export const productosFixture = [
@@ -6,7 +7,6 @@ export const productosFixture = [
     tipo: 'expreso',
     nombre: 'Expreso Pocillo Brasil',
     tamanio: 'Pocillo',
-    gramosCafe: 18,
     variedad: {
       nombre: 'Brasil',
       descripcion: 'Acidez baja, cuerpo cremoso y notas a chocolate y nuez',
@@ -18,7 +18,6 @@ export const productosFixture = [
     tipo: 'expreso',
     nombre: 'Expreso Pocillo Colombia',
     tamanio: 'Pocillo',
-    gramosCafe: 18,
     variedad: {
       nombre: 'Colombia',
       descripcion:
@@ -31,7 +30,6 @@ export const productosFixture = [
     tipo: 'expreso',
     nombre: 'Expreso Pocillo Etiopia',
     tamanio: 'Pocillo',
-    gramosCafe: 18,
     variedad: {
       nombre: 'Etiopia',
       descripcion: 'Acidez alta, cuerpo ligero y notas florales y frutales',
@@ -43,7 +41,6 @@ export const productosFixture = [
     tipo: 'expreso',
     nombre: 'Expreso Mediano Brasil',
     tamanio: 'Mediano',
-    gramosCafe: 27,
     variedad: {
       nombre: 'Brasil',
       descripcion: 'Acidez baja, cuerpo cremoso y notas a chocolate y nuez',
@@ -55,7 +52,6 @@ export const productosFixture = [
     tipo: 'expreso',
     nombre: 'Expreso Mediano Colombia',
     tamanio: 'Mediano',
-    gramosCafe: 27,
     variedad: {
       nombre: 'Colombia',
       descripcion:
@@ -68,7 +64,6 @@ export const productosFixture = [
     tipo: 'expreso',
     nombre: 'Expreso Mediano Etiopia',
     tamanio: 'Mediano',
-    gramosCafe: 27,
     variedad: {
       nombre: 'Etiopia',
       descripcion: 'Acidez alta, cuerpo ligero y notas florales y frutales',
@@ -80,7 +75,6 @@ export const productosFixture = [
     tipo: 'expreso',
     nombre: 'Expreso Taza grande Brasil',
     tamanio: 'Taza grande',
-    gramosCafe: 36,
     variedad: {
       nombre: 'Brasil',
       descripcion: 'Acidez baja, cuerpo cremoso y notas a chocolate y nuez',
@@ -92,7 +86,6 @@ export const productosFixture = [
     tipo: 'expreso',
     nombre: 'Expreso Taza grande Colombia',
     tamanio: 'Taza grande',
-    gramosCafe: 36,
     variedad: {
       nombre: 'Colombia',
       descripcion:
@@ -105,7 +98,6 @@ export const productosFixture = [
     tipo: 'expreso',
     nombre: 'Expreso Taza grande Etiopia',
     tamanio: 'Taza grande',
-    gramosCafe: 36,
     variedad: {
       nombre: 'Etiopia',
       descripcion: 'Acidez alta, cuerpo ligero y notas florales y frutales',
@@ -117,7 +109,6 @@ export const productosFixture = [
     tipo: 'filtrado',
     nombre: 'Filtrado Pocillo Brasil',
     tamanio: 'Pocillo',
-    gramosCafe: 6,
     variedad: {
       nombre: 'Brasil',
       descripcion: 'Acidez baja, cuerpo cremoso y notas a chocolate y nuez',
@@ -129,7 +120,6 @@ export const productosFixture = [
     tipo: 'filtrado',
     nombre: 'Filtrado Pocillo Colombia',
     tamanio: 'Pocillo',
-    gramosCafe: 6,
     variedad: {
       nombre: 'Colombia',
       descripcion:
@@ -142,7 +132,6 @@ export const productosFixture = [
     tipo: 'filtrado',
     nombre: 'Filtrado Pocillo Etiopia',
     tamanio: 'Pocillo',
-    gramosCafe: 6,
     variedad: {
       nombre: 'Etiopia',
       descripcion: 'Acidez alta, cuerpo ligero y notas florales y frutales',
@@ -154,7 +143,6 @@ export const productosFixture = [
     tipo: 'filtrado',
     nombre: 'Filtrado Mediano Brasil',
     tamanio: 'Mediano',
-    gramosCafe: 15,
     variedad: {
       nombre: 'Brasil',
       descripcion: 'Acidez baja, cuerpo cremoso y notas a chocolate y nuez',
@@ -166,7 +154,6 @@ export const productosFixture = [
     tipo: 'filtrado',
     nombre: 'Filtrado Mediano Colombia',
     tamanio: 'Mediano',
-    gramosCafe: 15,
     variedad: {
       nombre: 'Colombia',
       descripcion:
@@ -179,7 +166,6 @@ export const productosFixture = [
     tipo: 'filtrado',
     nombre: 'Filtrado Mediano Etiopia',
     tamanio: 'Mediano',
-    gramosCafe: 15,
     variedad: {
       nombre: 'Etiopia',
       descripcion: 'Acidez alta, cuerpo ligero y notas florales y frutales',
@@ -191,7 +177,6 @@ export const productosFixture = [
     tipo: 'filtrado',
     nombre: 'Filtrado Taza grande Brasil',
     tamanio: 'Taza grande',
-    gramosCafe: 25,
     variedad: {
       nombre: 'Brasil',
       descripcion: 'Acidez baja, cuerpo cremoso y notas a chocolate y nuez',
@@ -203,7 +188,6 @@ export const productosFixture = [
     tipo: 'filtrado',
     nombre: 'Filtrado Taza grande Colombia',
     tamanio: 'Taza grande',
-    gramosCafe: 25,
     variedad: {
       nombre: 'Colombia',
       descripcion:
@@ -216,7 +200,6 @@ export const productosFixture = [
     tipo: 'filtrado',
     nombre: 'Filtrado Taza grande Etiopia',
     tamanio: 'Taza grande',
-    gramosCafe: 25,
     variedad: {
       nombre: 'Etiopia',
       descripcion: 'Acidez alta, cuerpo ligero y notas florales y frutales',
@@ -237,12 +220,66 @@ export const productosFixture = [
   },
 ] satisfies Producto[]
 
-export const pedidoFixture = {
+/** Pedido del dominio, tal como lo recibe ConfirmacionPedido. */
+export const pedidoFixture: Pedido = {
   id: 42,
-  items: [
-    { productoId: 19, cantidad: 1 },
-    { productoId: 5, cantidad: 2 },
-  ],
-  estado: 'pendiente',
+  estado: 'PENDIENTE',
   total: 17220,
+  mesa: null,
+}
+
+const TIPO_GRAPHQL = {
+  expreso: 'EXPRESO',
+  filtrado: 'FILTRADO',
+  pasteleria: 'PASTELERIA',
+} as const
+
+/** Producto con la forma del SDL (id como texto, enum en mayúscula, nulls). */
+export type ProductoGraphql = {
+  id: string
+  tipo: 'EXPRESO' | 'FILTRADO' | 'PASTELERIA'
+  nombre: string
+  precio: number
+  tamanio: string | null
+  variedad: { nombre: string; descripcion: string } | null
+}
+
+export function aProductoGraphql(producto: Producto): ProductoGraphql {
+  if (producto.tipo === 'pasteleria') {
+    return {
+      id: String(producto.id),
+      tipo: TIPO_GRAPHQL[producto.tipo],
+      nombre: producto.nombre,
+      precio: producto.precio,
+      tamanio: null,
+      variedad: null,
+    }
+  }
+
+  return {
+    id: String(producto.id),
+    tipo: TIPO_GRAPHQL[producto.tipo],
+    nombre: producto.nombre,
+    precio: producto.precio,
+    tamanio: producto.tamanio,
+    variedad: { ...producto.variedad },
+  }
+}
+
+export const productosGraphql: ProductoGraphql[] =
+  productosFixture.map(aProductoGraphql)
+
+/** Pedido con la forma del SDL que devuelven CrearPedido y SeguirPedido. */
+export type PedidoGraphql = {
+  id: string
+  estado: 'PENDIENTE' | 'EN_PREPARACION' | 'LISTO' | 'ENTREGADO' | 'CANCELADO'
+  total: number
+  mesa: { numero: number } | null
+}
+
+export const pedidoGraphql: PedidoGraphql = {
+  id: '42',
+  estado: 'PENDIENTE',
+  total: 17220,
+  mesa: null,
 }

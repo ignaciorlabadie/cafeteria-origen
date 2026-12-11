@@ -1,60 +1,50 @@
 import { describe, expect, it } from 'vitest'
-import { http, HttpResponse } from 'msw'
+import { HttpResponse } from 'msw'
 import { ErrorApi, ErrorContrato, getProductos } from '../../api/cliente'
 import { productosFixture } from '../msw/fixtures'
+import { api, errorGraphql } from '../msw/handlers.graphql'
 import { server } from '../msw/server'
 
-const urlProductos = 'http://localhost:5173/api/productos'
-
-describe('getProductos', () => {
-  it('devuelve los productos validados por el contrato', async () => {
+describe('getProductos (operación MenuProductos)', () => {
+  it('CA-10: devuelve los productos convertidos al dominio', async () => {
     const productos = await getProductos()
 
     expect(productos).toEqual(productosFixture)
   })
 
-  it('lanza ErrorApi con el mensaje y el status del backend', async () => {
+  it('CA-12: lanza ErrorApi con el message y el código de errors', async () => {
     server.use(
-      http.get(urlProductos, () =>
-        HttpResponse.json({ error: 'Fallo el servidor' }, { status: 500 }),
+      api.query('MenuProductos', () =>
+        errorGraphql('Error interno del servidor.', 'INTERNAL_SERVER_ERROR'),
       ),
     )
 
     const error = await getProductos().catch((e: unknown) => e)
 
     expect(error).toBeInstanceOf(ErrorApi)
-    expect(error).toMatchObject({ message: 'Fallo el servidor', status: 500 })
-  })
-
-  it('lanza ErrorApi si la API está caída', async () => {
-    server.use(http.get(urlProductos, () => HttpResponse.error()))
-
-    const error = await getProductos().catch((e: unknown) => e)
-
-    expect(error).toBeInstanceOf(ErrorApi)
     expect(error).toMatchObject({
-      message: 'No se pudo conectar con la API',
-      status: 0,
+      message: 'Error interno del servidor.',
+      codigo: 'INTERNAL_SERVER_ERROR',
     })
   })
 
-  it('lanza ErrorContrato si la respuesta no cumple el contrato', async () => {
+  it('CA-11: lanza ErrorContrato si un café llega sin tamaño', async () => {
     server.use(
-      http.get(urlProductos, () => HttpResponse.json({ productos: [] })),
-    )
-
-    await expect(getProductos()).rejects.toBeInstanceOf(ErrorContrato)
-  })
-
-  it('lanza ErrorContrato si el JSON es inválido', async () => {
-    server.use(
-      http.get(
-        urlProductos,
-        () =>
-          new HttpResponse('esto no es json', {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
-          }),
+      api.query('MenuProductos', () =>
+        HttpResponse.json({
+          data: {
+            productos: [
+              {
+                id: '5',
+                tipo: 'EXPRESO',
+                nombre: 'Expreso Mediano Colombia',
+                precio: 7360,
+                tamanio: null,
+                variedad: null,
+              },
+            ],
+          },
+        }),
       ),
     )
 

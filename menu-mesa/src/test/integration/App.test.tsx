@@ -1,48 +1,36 @@
 import { describe, expect, it, beforeEach, afterEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { HttpResponse } from 'msw'
 import { server } from '../msw/server'
+import { api, errorGraphql } from '../msw/handlers.graphql'
+import { pedidoGraphql, type PedidoGraphql } from '../msw/fixtures'
 import App from '../../App'
 import { CarritoProvider } from '../../context/CarritoContext'
 
-const urlPedidos = 'http://localhost:5173/api/pedidos'
-
-const pedidoExitoso = {
-  id: 42,
-  items: [
-    { productoId: 19, cantidad: 1 },
-    { productoId: 5, cantidad: 2 },
-  ],
-  estado: 'pendiente',
-  total: 17220,
-}
-
 function responderPedidoExitoso() {
   server.use(
-    http.post(urlPedidos, () => HttpResponse.json(pedidoExitoso, { status: 201 })),
-  )
-}
-
-function responderPedidoError(mensaje: string, status = 400) {
-  server.use(
-    http.post(urlPedidos, () => HttpResponse.json({ error: mensaje }, { status })),
-  )
-}
-
-function responderGetPedido(estado: string, id = 42) {
-  server.use(
-    http.get(`${urlPedidos}/${id}`, () =>
-      HttpResponse.json({ ...pedidoExitoso, id, estado }),
+    api.mutation('CrearPedido', () =>
+      HttpResponse.json({ data: { crearPedido: pedidoGraphql } }),
     ),
   )
 }
 
-function responderGetPedidoError(id = 42, status = 500) {
+function responderPedidoError(mensaje: string, codigo = 'BAD_USER_INPUT') {
+  server.use(api.mutation('CrearPedido', () => errorGraphql(mensaje, codigo)))
+}
+
+function responderGetPedido(estado: PedidoGraphql['estado']) {
   server.use(
-    http.get(`${urlPedidos}/${id}`, () =>
-      HttpResponse.json({ error: 'Pedido no encontrado' }, { status }),
+    api.query('SeguirPedido', () =>
+      HttpResponse.json({ data: { pedido: { ...pedidoGraphql, estado } } }),
     ),
+  )
+}
+
+function responderGetPedidoError(codigo = 'INTERNAL_SERVER_ERROR') {
+  server.use(
+    api.query('SeguirPedido', () => errorGraphql('Pedido no encontrado', codigo)),
   )
 }
 
@@ -113,7 +101,7 @@ describe('App', () => {
     expect(screen.getByText('El carrito está vacío')).toBeInTheDocument()
   })
 
-  it('confirma el pedido, vacía el carrito y muestra la confirmación', async () => {
+  it('CA-13: confirma el pedido, vacía el carrito y muestra la confirmación', async () => {
     responderPedidoExitoso()
 
     render(
@@ -132,7 +120,7 @@ describe('App', () => {
     expect(screen.getByText('El carrito está vacío')).toBeInTheDocument()
   })
 
-  it('muestra el error del backend y no vacía el carrito si falla', async () => {
+  it('CA-15: muestra el error de la API y no vacía el carrito si falla', async () => {
     responderPedidoError('Producto no encontrado')
 
     render(
@@ -150,9 +138,9 @@ describe('App', () => {
     expect(screen.queryByText('42')).not.toBeInTheDocument()
   })
 
-  it('actualiza el estado del pedido sin recargar', async () => {
+  it('CA-17: actualiza el estado del pedido sin recargar', async () => {
     responderPedidoExitoso()
-    responderGetPedido('pendiente')
+    responderGetPedido('PENDIENTE')
 
     render(
       <CarritoProvider>
@@ -165,14 +153,14 @@ describe('App', () => {
 
     expect(await screen.findByText('pendiente')).toBeInTheDocument()
 
-    responderGetPedido('entregado')
+    responderGetPedido('ENTREGADO')
     await user.click(screen.getByRole('button', { name: 'Actualizar estado' }))
 
     expect(await screen.findByText('entregado')).toBeInTheDocument()
     expect(screen.getByText('$17.220')).toBeInTheDocument()
   })
 
-  it('muestra error al actualizar estado y conserva datos anteriores', async () => {
+  it('CA-3: muestra error al actualizar estado y conserva datos anteriores', async () => {
     responderPedidoExitoso()
     responderGetPedidoError()
 

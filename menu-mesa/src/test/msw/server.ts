@@ -1,8 +1,4 @@
 import { setupServer } from 'msw/node'
-import { handlersProductos } from './handlers.productos'
-import { handlersPedidos } from './handlers.pedidos'
+import { handlersGraphql } from './handlers.graphql'
 
-export const server = setupServer(
-  ...handlersProductos,
-  ...handlersPedidos,
-)
+export const server = setupServer(...handlersGraphql)

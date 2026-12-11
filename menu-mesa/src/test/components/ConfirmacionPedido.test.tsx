@@ -1,25 +1,24 @@
 import { describe, expect, it, beforeEach, afterEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { HttpResponse } from 'msw'
 import { server } from '../msw/server'
+import { api, errorGraphql } from '../msw/handlers.graphql'
 import { ConfirmacionPedido } from '../../components/ConfirmacionPedido'
-import { pedidoFixture } from '../msw/fixtures'
+import { pedidoFixture, pedidoGraphql, type PedidoGraphql } from '../msw/fixtures'
 
-const urlPedido = 'http://localhost:5173/api/pedidos/42'
-
-function responderGetPedido(estado: string) {
+function responderGetPedido(estado: PedidoGraphql['estado']) {
   server.use(
-    http.get(urlPedido, () =>
-      HttpResponse.json({ ...pedidoFixture, estado }),
+    api.query('SeguirPedido', () =>
+      HttpResponse.json({ data: { pedido: { ...pedidoGraphql, estado } } }),
     ),
   )
 }
 
 function responderGetPedidoError() {
   server.use(
-    http.get(urlPedido, () =>
-      HttpResponse.json({ error: 'Pedido no encontrado' }, { status: 500 }),
+    api.query('SeguirPedido', () =>
+      errorGraphql('Pedido no encontrado', 'INTERNAL_SERVER_ERROR'),
     ),
   )
 }
@@ -33,7 +32,7 @@ describe('ConfirmacionPedido', () => {
     server.resetHandlers()
   })
 
-  it('muestra número, estado y total del pedido', () => {
+  it('CA-19: muestra número, estado (etiqueta) y total del pedido', () => {
     render(<ConfirmacionPedido pedido={pedidoFixture} />)
 
     expect(screen.getByText('42')).toBeInTheDocument()
@@ -41,7 +40,7 @@ describe('ConfirmacionPedido', () => {
     expect(screen.getByText('$17.220')).toBeInTheDocument()
   })
 
-  it('muestra el pedido nuevo si se confirma otro pedido', () => {
+  it('CA-19: muestra el pedido nuevo si se confirma otro pedido', () => {
     const { rerender } = render(<ConfirmacionPedido pedido={pedidoFixture} />)
 
     expect(screen.getByText('42')).toBeInTheDocument()
@@ -49,7 +48,7 @@ describe('ConfirmacionPedido', () => {
     const segundoPedido = {
       ...pedidoFixture,
       id: 43,
-      estado: 'en preparación',
+      estado: 'EN_PREPARACION' as const,
       total: 20000,
     }
 
@@ -61,25 +60,23 @@ describe('ConfirmacionPedido', () => {
     expect(screen.queryByText('42')).not.toBeInTheDocument()
   })
 
-  it('actualiza el estado sin recargar la página', async () => {
+  it('CA-17: actualiza el estado sin recargar la página', async () => {
     const user = userEvent.setup()
 
-    responderGetPedido('pendiente')
     render(<ConfirmacionPedido pedido={pedidoFixture} />)
     expect(screen.getByText('pendiente')).toBeInTheDocument()
 
-    responderGetPedido('entregado')
+    responderGetPedido('EN_PREPARACION')
 
     await user.click(screen.getByRole('button', { name: 'Actualizar estado' }))
 
-    expect(await screen.findByText('entregado')).toBeInTheDocument()
+    expect(await screen.findByText('en preparación')).toBeInTheDocument()
     expect(screen.getByText('$17.220')).toBeInTheDocument()
   })
 
-  it('muestra error y conserva datos anteriores si falla la consulta', async () => {
+  it('CA-3: muestra el error y conserva los datos anteriores si falla la consulta', async () => {
     const user = userEvent.setup()
 
-    responderGetPedido('pendiente')
     render(<ConfirmacionPedido pedido={pedidoFixture} />)
     expect(screen.getByText('pendiente')).toBeInTheDocument()
 
@@ -88,6 +85,21 @@ describe('ConfirmacionPedido', () => {
     await user.click(screen.getByRole('button', { name: 'Actualizar estado' }))
 
     expect(await screen.findByText(/Pedido no encontrado/)).toBeInTheDocument()
+    expect(screen.getByText('pendiente')).toBeInTheDocument()
+    expect(screen.getByText('$17.220')).toBeInTheDocument()
+  })
+
+  it('CA-18: si el pedido ya no existe (pedido null) avisa y conserva los datos', async () => {
+    const user = userEvent.setup()
+    server.use(
+      api.query('SeguirPedido', () => HttpResponse.json({ data: { pedido: null } })),
+    )
+
+    render(<ConfirmacionPedido pedido={pedidoFixture} />)
+
+    await user.click(screen.getByRole('button', { name: 'Actualizar estado' }))
+
+    expect(await screen.findByText('No encontramos el pedido.')).toBeInTheDocument()
     expect(screen.getByText('pendiente')).toBeInTheDocument()
     expect(screen.getByText('$17.220')).toBeInTheDocument()
   })

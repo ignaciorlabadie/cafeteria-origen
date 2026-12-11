@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { HttpResponse } from 'msw'
 import { MenuProductos } from '../../components/MenuProductos'
 import type { Producto } from '../../schemas/productoSchema'
+import { productosGraphql } from '../msw/fixtures'
+import { api, errorGraphql } from '../msw/handlers.graphql'
 import { server } from '../msw/server'
-
-const urlProductos = 'http://localhost:5173/api/productos'
 
 function renderMenu(
   onAgregar: (producto: Producto) => void = () => undefined,
@@ -14,10 +14,8 @@ function renderMenu(
   return render(<MenuProductos onAgregar={onAgregar} />)
 }
 
-function responderError(mensaje: string, status = 500) {
-  server.use(
-    http.get(urlProductos, () => HttpResponse.json({ error: mensaje }, { status })),
-  )
+function responderError(mensaje: string, codigo = 'INTERNAL_SERVER_ERROR') {
+  server.use(api.query('MenuProductos', () => errorGraphql(mensaje, codigo)))
 }
 
 describe('MenuProductos', () => {
@@ -38,20 +36,52 @@ describe('MenuProductos', () => {
     ).toBeInTheDocument()
   })
 
-  it('muestra el mensaje del backend y permite reintentar', async () => {
-    responderError('Fallo el servidor')
+  it('CA-9: muestra el precio que vino de la API (expreso mediano de Colombia = $7.360)', async () => {
+    const user = userEvent.setup()
+    renderMenu()
+
+    await user.click(await screen.findByRole('radio', { name: 'Expreso' }))
+    await user.click(screen.getByRole('radio', { name: 'Mediano' }))
+
+    expect(screen.getByText('$7.360')).toBeInTheDocument()
+  })
+
+  it('CA-9: si la API cambia el precio, el menú muestra ese precio (no recalcula)', async () => {
+    server.use(
+      api.query('MenuProductos', () =>
+        HttpResponse.json({
+          data: {
+            productos: productosGraphql.map((producto) =>
+              producto.id === '5' ? { ...producto, precio: 9999 } : producto,
+            ),
+          },
+        }),
+      ),
+    )
+    const user = userEvent.setup()
+    renderMenu()
+
+    await user.click(await screen.findByRole('radio', { name: 'Expreso' }))
+    await user.click(screen.getByRole('radio', { name: 'Mediano' }))
+
+    expect(screen.getByText('$9.999')).toBeInTheDocument()
+    expect(screen.queryByText('$7.360')).not.toBeInTheDocument()
+  })
+
+  it('CA-12: muestra el message de errors y permite reintentar', async () => {
+    responderError('Error interno del servidor.')
     renderMenu()
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Fallo el servidor',
+      'Error interno del servidor.',
     )
     expect(
       screen.getByRole('button', { name: 'Reintentar' }),
     ).toBeInTheDocument()
   })
 
-  it('muestra un mensaje claro si la API está caída', async () => {
-    server.use(http.get(urlProductos, () => HttpResponse.error()))
+  it('CA-5: muestra un mensaje claro si la API está caída', async () => {
+    server.use(api.query('MenuProductos', () => HttpResponse.error()))
     renderMenu()
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -62,20 +92,29 @@ describe('MenuProductos', () => {
     ).toBeInTheDocument()
   })
 
-  it('muestra un error si la respuesta no cumple el contrato', async () => {
+  it('CA-11: muestra un error si un café llega sin tamaño ni variedad', async () => {
     server.use(
-      http.get(urlProductos, () => HttpResponse.json({ productos: [] })),
+      api.query('MenuProductos', () =>
+        HttpResponse.json({
+          data: {
+            productos: [{ ...productosGraphql[4], tamanio: null, variedad: null }],
+          },
+        }),
+      ),
     )
     renderMenu()
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'La respuesta de la API no cumple el contrato',
     )
+    expect(
+      screen.getByRole('button', { name: 'Reintentar' }),
+    ).toBeInTheDocument()
   })
 
-  it('recarga el menú al reintentar después de un error', async () => {
+  it('CA-12: recarga el menú al reintentar después de un error', async () => {
     const user = userEvent.setup()
-    responderError('Fallo el servidor')
+    responderError('Error interno del servidor.')
     renderMenu()
 
     await screen.findByRole('alert')
@@ -88,7 +127,7 @@ describe('MenuProductos', () => {
     ).toBeInTheDocument()
   })
 
-  it('entrega el café elegido a onAgregar', async () => {
+  it('CA-10: entrega el café elegido a onAgregar con el id numérico del dominio', async () => {
     const user = userEvent.setup()
     const onAgregar = vi.fn()
     renderMenu(onAgregar)
@@ -104,7 +143,7 @@ describe('MenuProductos', () => {
     )
   })
 
-  it('entrega la pastelería elegida a onAgregar', async () => {
+  it('CA-10: entrega la pastelería elegida a onAgregar', async () => {
     const user = userEvent.setup()
     const onAgregar = vi.fn()
     renderMenu(onAgregar)
