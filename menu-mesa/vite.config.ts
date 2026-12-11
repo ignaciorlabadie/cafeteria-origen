@@ -5,10 +5,12 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '/api': {
+      // API GraphQL de Cafetería Origen (spec 023, FR-007). Sin changeOrigin:
+      // el middleware anti-CSRF compara Origin con Host, y reescribir el Host
+      // a localhost:3000 haría que rechace las mutaciones con 403.
+      '/graphql': {
         target: 'http://localhost:3000',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, ''),
+        changeOrigin: false,
       },
     },
   },

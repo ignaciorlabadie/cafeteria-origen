@@ -1,23 +1,19 @@
 import { z } from 'zod'
+import { ESTADOS_PEDIDO } from '../domain/estado'
 
+/** Ítem del carrito que se envía al confirmar (ids numéricos del dominio). */
 export const itemPedidoSchema = z.object({
   productoId: z.number().int().positive(),
   cantidad: z.number().int().positive(),
 })
 
-export const crearPedidoSchema = z.object({
-  items: z.array(itemPedidoSchema).min(1),
-  mesaId: z.number().int().positive().optional(),
-})
-
+/** Pedido del dominio: lo que muestran la confirmación y el seguimiento. */
 export const pedidoSchema = z.object({
   id: z.number().int().positive(),
-  items: z.array(itemPedidoSchema),
-  estado: z.string(),
-  total: z.number().nonnegative(),
-  mesaId: z.number().int().positive().optional(),
+  estado: z.enum(ESTADOS_PEDIDO),
+  total: z.number().int().nonnegative(),
+  mesa: z.number().int().positive().nullable(),
 })
 
 export type ItemPedido = z.infer<typeof itemPedidoSchema>
-export type CrearPedidoBody = z.infer<typeof crearPedidoSchema>
 export type Pedido = z.infer<typeof pedidoSchema>

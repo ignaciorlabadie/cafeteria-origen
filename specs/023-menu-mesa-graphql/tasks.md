@@ -18,57 +18,57 @@ commit propio (`spec: 023 corregir CA-n`).
 
 ## Fase 1: Import (commit `chore`)
 
-- [ ] T001 Copiar `TP3_Programacion_4-main/frontend` a `menu-mesa/` sin `node_modules`, `dist`,
+- [x] T001 Copiar `TP3_Programacion_4-main/frontend` a `menu-mesa/` sin `node_modules`, `dist`,
   `Dockerfile`, `nginx.conf` ni `.dockerignore`
-- [ ] T002 `cd menu-mesa && npm ci && npm test && npm run lint && npm run build`: todo en verde (138 tests)
+- [x] T002 `cd menu-mesa && npm ci && npm test && npm run lint && npm run build`: todo en verde (138 tests)
 
 ## Fase 2: Tests en rojo (commit `test`)
 
-- [ ] T003 [P] `src/test/msw/handlers.graphql.ts`: `graphql.link('http://localhost:5173/graphql')` con
+- [x] T003 [P] `src/test/msw/handlers.graphql.ts`: `graphql.link('http://localhost:5173/graphql')` con
   `MenuProductos`, `CrearPedido` y `SeguirPedido`; `server.ts` los usa y se borran
   `handlers.productos.ts` y `handlers.pedidos.ts`
-- [ ] T004 [P] `src/test/msw/fixtures.ts`: fixtures del dominio sin `gramosCafe`, más
+- [x] T004 [P] `src/test/msw/fixtures.ts`: fixtures del dominio sin `gramosCafe`, más
   `productosGraphql` y `pedidoGraphql` con la forma del SDL
-- [ ] T005 [P] [US1] `src/test/integration/graphql.test.ts`: **CA-1** (cuerpo `{ operationName, query,
+- [x] T005 [P] [US1] `src/test/integration/graphql.test.ts`: **CA-1** (cuerpo `{ operationName, query,
   variables }` y `Content-Type`), **CA-3** (`errors` con HTTP 200 → `ErrorApi` con `message` y
   `codigo`), **CA-4** (HTTP 400 con `errors`, y 500 sin `errors` → `HTTP_500`), **CA-5** (red →
   `SIN_CONEXION`), **CA-6** (`data` fuera de esquema y JSON inválido → `ErrorContrato`)
-- [ ] T006 [P] [US1] `src/test/unit/fuente.test.ts`: **CA-7** (solo `src/api/graphql.ts` contiene
+- [x] T006 [P] [US1] `src/test/unit/fuente.test.ts`: **CA-7** (solo `src/api/graphql.ts` contiene
   `fetch(`; nadie usa `dangerouslySetInnerHTML` ni `innerHTML`)
-- [ ] T007 [P] [US2] `src/test/unit/operaciones.test.ts`: **CA-8** (`MenuProductos` sin `gramosCafe`
+- [x] T007 [P] [US2] `src/test/unit/operaciones.test.ts`: **CA-8** (`MenuProductos` sin `gramosCafe`
   y con los campos de la spec; las tres operaciones tienen nombre), **CA-10** (conversión `"5"` → 5,
   `EXPRESO` → `'expreso'`, pastelería sin tamaño ni variedad), **CA-11** (café sin `tamanio`, sin
   `variedad` o con id `"abc"` → no valida)
-- [ ] T008 [P] [US2] `src/test/integration/productosApi.test.ts` (reemplaza al REST): `getProductos`
+- [x] T008 [P] [US2] `src/test/integration/productosApi.test.ts` (reemplaza al REST): `getProductos`
   devuelve el dominio; **CA-12** (`errors` → `ErrorApi`)
-- [ ] T009 [P] [US2] `src/test/integration/MenuProductos.test.tsx` (mocks a `graphql`): **CA-9**
+- [x] T009 [P] [US2] `src/test/integration/MenuProductos.test.tsx` (mocks a `graphql`): **CA-9**
   (precio 7360 → «$7.360»; precio 9999 → «$9.999»), **CA-11** (respuesta fuera de contrato → alerta
   y Reintentar), **CA-12** (mensaje del servidor y Reintentar)
-- [ ] T010 [P] [US3] `src/test/integration/pedidosApi.test.ts` (reemplaza al REST): **CA-2**
+- [x] T010 [P] [US3] `src/test/integration/pedidosApi.test.ts` (reemplaza al REST): **CA-2**
   (variables exactas y `query` idéntica a la constante), **CA-14** (sin `mesaId`; `mesa: null`
   aceptada), **CA-17** (`SeguirPedido` con `{ id: "31" }`), **CA-18** (`pedido: null` → `ErrorApi`
   «No encontramos el pedido.»)
-- [ ] T011 [P] [US3] `src/test/integration/confirmarPedido.test.tsx` y `App.test.tsx` (mocks a
+- [x] T011 [P] [US3] `src/test/integration/confirmarPedido.test.tsx` y `App.test.tsx` (mocks a
   `graphql`): **CA-13** (número, «pendiente» y total de la respuesta, incluido el 99999; carrito
   vacío), **CA-15** (`BAD_USER_INPUT` conserva el carrito; reintento OK), **CA-16** (mensaje con HTML
   como texto, sin `img`)
-- [ ] T012 [P] [US3] `src/test/components/ConfirmacionPedido.test.tsx` (mocks a `graphql`): **CA-17**
+- [x] T012 [P] [US3] `src/test/components/ConfirmacionPedido.test.tsx` (mocks a `graphql`): **CA-17**
   («en preparación»), **CA-18** (conserva los datos anteriores)
-- [ ] T013 [P] [US3] `src/test/unit/estado.test.ts`: **CA-19** (las cinco etiquetas)
-- [ ] T014 [P] `src/test/unit/pedido.test.ts` (reemplaza `crearCuerpoPedido`): `crearVariablesPedido`
+- [x] T013 [P] [US3] `src/test/unit/estado.test.ts`: **CA-19** (las cinco etiquetas)
+- [x] T014 [P] `src/test/unit/pedido.test.ts` (reemplaza `crearCuerpoPedido`): `crearVariablesPedido`
   arma `{ input: { mesaId?, items: [{ productoId: string, cantidad }] } }` (CA-2, CA-14)
-- [ ] T015 Borrar `pedidoSchema.test.ts` y `pedidoTypes.test.ts` (validaban el contrato REST, que
+- [x] T015 Borrar `pedidoSchema.test.ts` y `pedidoTypes.test.ts` (validaban el contrato REST, que
   ahora cubren T007 y T010)
-- [ ] T016 `npm test` en `menu-mesa/`: confirmar el **rojo** y commitear
+- [x] T016 `npm test` en `menu-mesa/`: confirmar el **rojo** y commitear
 
 ## Fase 3: Implementación en verde (commit `feat`)
 
-- [ ] T017 `src/api/graphql.ts` (`consultar`, `ErrorApi`, `ErrorContrato`), `src/api/operaciones.ts`,
+- [x] T017 `src/api/graphql.ts` (`consultar`, `ErrorApi`, `ErrorContrato`), `src/api/operaciones.ts`,
   `src/schemas/operaciones.ts`, `src/schemas/productoSchema.ts` y `pedidoSchema.ts` (dominio),
   `src/api/cliente.ts`, `src/domain/estado.ts` y `src/domain/pedido.ts`; borrar `src/schemas/error.ts`
-- [ ] T018 `ConfirmacionPedido.tsx` con `etiquetaEstado`; `vite.config.ts` con el proxy `/graphql`
+- [x] T018 `ConfirmacionPedido.tsx` con `etiquetaEstado`; `vite.config.ts` con el proxy `/graphql`
   (`changeOrigin: false`); `README.md` de `menu-mesa/` actualizado
-- [ ] T019 `.github/workflows/ci.yml` (job `menu-mesa`) y `.dockerignore` (`menu-mesa`); correr
+- [x] T019 `.github/workflows/ci.yml` (job `menu-mesa`) y `.dockerignore` (`menu-mesa`); correr
   `npm test`, `npm run lint` y `npm run build` en `menu-mesa/` y los checks de la raíz; commitear el verde
 
 ## Fase 4: Cierre (bloqueada)

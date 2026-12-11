@@ -1,5 +1,8 @@
 import { z } from 'zod'
 
+/** Tamaños de café del catálogo. El menú no pide gramosCafe (spec 023, CA-8). */
+export const TAMANIOS = ['Pocillo', 'Mediano', 'Taza grande'] as const
+
 export const variedadSchema = z.object({
   nombre: z.string().min(1),
   descripcion: z.string().min(1),
@@ -12,8 +15,7 @@ const productoBaseSchema = z.object({
 })
 
 const cafeBaseSchema = productoBaseSchema.extend({
-  tamanio: z.enum(['Pocillo', 'Mediano', 'Taza grande']),
-  gramosCafe: z.number().positive(),
+  tamanio: z.enum(TAMANIOS),
   variedad: variedadSchema,
 })
 

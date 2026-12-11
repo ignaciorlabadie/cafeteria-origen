@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { getPedido } from '../api/cliente'
 import type { Pedido } from '../api/cliente'
+import { etiquetaEstado } from '../domain/estado'
 import { formatearPrecio } from '../domain/precio'
 
 type Props = {
@@ -53,7 +54,7 @@ export function ConfirmacionPedido({ pedido: pedidoInicial }: Props) {
         <strong>Número:</strong> {pedido.id}
       </p>
       <p>
-        <strong>Estado:</strong> {pedido.estado}
+        <strong>Estado:</strong> {etiquetaEstado(pedido.estado)}
       </p>
       <p>
         <strong>Total:</strong> {formatearPrecio(pedido.total)}

@@ -1,186 +1,136 @@
-# Cafetería Origen - Frontend
+# Cafetería Origen · Menú de mesa (React)
 
-Menú de mesa para la cafetería Origen. Consume la API del backend y está pensado para usarse desde el celular.
+Menú de mesa de Cafetería Origen, pensado para el celular: el cliente escanea el QR de su mesa,
+arma el pedido y lo sigue. Viene del TP3 y en el TP final se migró a la API **GraphQL**
+(spec [`023-menu-mesa-graphql`](../specs/023-menu-mesa-graphql/spec.md), opcional del enunciado).
 
 ## Stack
 
 - Vite 7 + React 19 + TypeScript (`strict: true`, sin `any`)
 - Bootstrap 5 personalizado con SASS
-- Zod 4 para validar las respuestas de la API
+- Zod 4: un esquema por operación GraphQL
 - Vitest 3 + React Testing Library + user-event + jest-dom
-- MSW 2 para los tests de integración
+- MSW 2 con handlers `graphql.query` / `graphql.mutation`
 - Playwright para los E2E
 
-## Requisitos
-
-- Node.js 24 o superior
-- npm
-- La API del backend disponible para desarrollo y E2E
+Tiene su propio `package.json`, separado del de la API, para no mezclar las dependencias de React
+con las de la raíz.
 
 ## Instalación
 
 ```bash
+cd menu-mesa
 npm ci
-```
-
-Para los E2E, instalar el navegador de Playwright:
-
-```bash
-npx playwright install chromium
 ```
 
 ## Ejecución
 
-Levantar la API desde `backend/`:
+1. Levantar la API desde la raíz del repo (con la base de datos en Docker):
 
-```bash
-cd ../backend
-npm ci
-npm run dev
-```
+   ```bash
+   docker compose up -d --build
+   ```
 
-Luego, desde `frontend/`:
+2. Levantar el menú:
 
-```bash
-npm run dev
-```
+   ```bash
+   cd menu-mesa
+   npm run dev
+   ```
 
-El front queda disponible en http://localhost:5173. El proxy de Vite redirige `/api` a `http://localhost:3000`.
+El menú queda en http://localhost:5173 (con mesa: http://localhost:5173/?mesa=4). El proxy de Vite
+envía `/graphql` a `http://localhost:3000` **sin reescribir el `Host`** (`changeOrigin: false`). El
+middleware anti-CSRF del TP4 compara `Origin` con `Host`, y con `changeOrigin: true` las mutaciones
+recibirían 403.
+
+> `crearPedido` y `pedido(id)` dependen de las specs 004 y 005. Hasta que estén mergeadas, la API
+> responde `NOT_IMPLEMENTED` y el menú muestra ese mensaje sin perder el carrito.
 
 ## Scripts
 
 | Comando | Descripción |
 | --- | --- |
 | `npm run dev` | Servidor de desarrollo |
-| `npm run build` | Typecheck + build de producción |
-| `npm run preview` | Previsualizar el build |
+| `npm run build` | Typecheck estricto + build de producción |
 | `npm run lint` | ESLint |
-| `npm test` | Unitarios, componentes e integración |
+| `npm test` | Unitarios, componentes e integración (sin API ni Docker) |
 | `npm run test:watch` | Vitest en modo watch |
-| `npm run test:e2e` | E2E con Playwright |
+| `npm run test:e2e` | E2E con Playwright (pendiente de adaptar a GraphQL, ver abajo) |
 
 ## Tests
 
-`npm test` corre unitarios, componentes e integración sin necesitar la API levantada. MSW intercepta las llamadas HTTP.
+`npm test` corre todo sin la API: MSW intercepta `POST /graphql` y responde según el nombre de la
+operación (`graphql.link('http://localhost:5173/graphql')`). Los tests nombran su criterio de la
+spec 023 (`CA-2: manda los valores solo en variables…`).
 
-`npm run test:e2e` corre Playwright contra la API real. El `webServer` del config levanta automáticamente el backend (`:3000`) y el front (`:5173`); no hace falta levantarlos a mano. Requiere Chromium instalado.
-
-### Niveles:
-
-- `src/test/unit/`: funciones puras (precio, café, orígenes, mesa).
+- `src/test/unit/`: funciones puras, esquemas de cada operación (`operaciones.test.ts`), etiquetas
+  de estado y un control estático del código (`fuente.test.ts`: el único `fetch` está en
+  `src/api/graphql.ts` y nadie usa `innerHTML`).
 - `src/test/components/`: componentes con React Testing Library.
-- `src/test/integration/`: cliente HTTP, menú y confirmación del pedido con MSW.
-- `e2e/`: recorridos con Playwright (menú, pedido completo y viewport de 375 px).
+- `src/test/integration/`: el cliente GraphQL (`graphql.test.ts`), las operaciones del dominio y los
+  recorridos del menú y la confirmación con MSW.
+- `e2e/`: recorridos con Playwright del TP3. **Todavía apuntan al backend REST del TP3**: se adaptan
+  a `resetear`/`sembrar` de GraphQL cuando existan la 004, la 005 y el entorno E2E de la 022 (tarea
+  T020 de la spec).
 
-**Nota:** Los tests de 500, API caída y seguimiento en `confirmarPedido.test.tsx` son de **regresión**: documentan comportamiento ya implementado y no forman parte de un ciclo rojo-verde.
+## Cómo habla con la API
 
-## Contrato de la API usado por el front
+Todo pasa por `consultar(operacion, variables)` (`src/api/graphql.ts`), el único `fetch` del menú:
 
-El front centraliza las llamadas HTTP en `src/api/cliente.ts` y valida cada respuesta con Zod (`src/schemas/`). Los tipos se obtienen con `z.infer`.
+- hace `POST /graphql` con `{ operationName, query, variables }` y `Content-Type: application/json`;
+- revisa `errors` **aunque el HTTP sea 200** y rechaza con `ErrorApi(message, codigo)`, donde
+  `codigo` es el `extensions.code`;
+- valida `data` con el esquema Zod de la operación y, si no cumple, rechaza con `ErrorContrato`.
 
-### `GET /productos`
+Las operaciones son constantes (`src/api/operaciones.ts`). Los valores del usuario viajan **solo en
+`variables`**:
 
-Devuelve el menú completo:
+```graphql
+query MenuProductos {
+  productos { id tipo nombre precio tamanio variedad { nombre descripcion } }
+}
 
-```json
-[
-  {
-    "id": 5,
-    "tipo": "expreso",
-    "nombre": "Expreso Mediano Colombia",
-    "tamanio": "Mediano",
-    "gramosCafe": 27,
-    "variedad": {
-      "nombre": "Colombia",
-      "descripcion": "Acidez media, cuerpo equilibrado y notas cítricas y florales"
-    },
-    "precio": 7360
-  },
-  {
-    "id": 19,
-    "tipo": "pasteleria",
-    "nombre": "Muffin de chocolate",
-    "precio": 2500
-  }
-]
+mutation CrearPedido($input: NuevoPedidoInput!) {
+  crearPedido(input: $input) { id estado total mesa { numero } }
+}
+
+query SeguirPedido($id: ID!) {
+  pedido(id: $id) { id estado total mesa { numero } }
+}
 ```
 
-### `GET /productos/:id`
+Ejemplo: el pedido del TP3 (mesa 4, dos expresos medianos de Colombia y un muffin) se envía con
 
-Devuelve un producto con el mismo formato, o un error.
+```json
+{ "input": { "mesaId": 4, "items": [ { "productoId": "5", "cantidad": 2 }, { "productoId": "19", "cantidad": 1 } ] } }
+```
 
-Reglas del contrato:
+Reglas:
 
-- `tipo`: `expreso`, `filtrado` o `pasteleria`.
-- `tamanio`: `Pocillo`, `Mediano` o `Taza grande`.
-- `variedad.nombre`: `Brasil`, `Colombia` o `Etiopia` (sin tilde).
-- `precio` viene calculado por la API. El front no calcula precios ni el total del pedido; el subtotal del carrito es solo orientativo.
-- `GET /productos/abc` responde `400 { "error": "Id inválido" }`.
-- `GET /productos/999` responde `404 { "error": "Producto no encontrado" }`.
+- El menú no pide `gramosCafe` y ninguna operación pide los ítems del pedido: solo se piden los
+  campos que se muestran.
+- `src/schemas/operaciones.ts` convierte la forma del SDL a la del dominio: `"5"` pasa a `5` y
+  `EXPRESO` a `'expreso'`, y la pastelería llega con `tamanio` y `variedad` en `null`.
+- El precio y el total salen de la API. El subtotal del carrito es solo orientativo, y el total
+  confirmado es el de la respuesta.
+- `pedido(id)` devuelve `null` si el pedido no existe, y el menú muestra «No encontramos el pedido.».
+- Los mensajes de error se muestran como texto de React, nunca como HTML.
 
 ### Mesa desde el QR
 
-El menú se abre con `?mesa=N`. El valor debe ser un entero entre 1 y 10:
-
-- `/?mesa=4` → muestra `Mesa 4`.
-- Sin `?mesa`, con un formato inválido o fuera del catálogo (por ejemplo `/?mesa=999`) → muestra `Retirar en la barra` y no envía `mesaId`.
-
-### `POST /pedidos`
-
-Crea el pedido con la mesa (opcional) y los items del carrito:
-
-```json
-{
-  "mesaId": 4,
-  "items": [
-    { "productoId": 5, "cantidad": 2 },
-    { "productoId": 19, "cantidad": 1 }
-  ]
-}
-```
-
-- `mesaId` es opcional: se omite cuando el pedido es para retirar en la barra.
-- El front no calcula precios ni el total: los toma de la respuesta.
-
-Respuesta `201`:
-
-```json
-{
-  "id": 1,
-  "mesaId": 4,
-  "items": [
-    { "productoId": 5, "cantidad": 2 },
-    { "productoId": 19, "cantidad": 1 }
-  ],
-  "estado": "pendiente",
-  "total": 17220
-}
-```
-
-### `GET /pedidos/:id`
-
-Devuelve el pedido con el mismo formato que `POST /pedidos`. Se usa para el seguimiento sin recargar la página. Si el pedido no existe responde `404 { "error": "Pedido no encontrado" }`.
-
-### Errores
-
-Todas las respuestas de error usan:
-
-```json
-{ "error": "mensaje" }
-```
-
-Si la respuesta no cumple el contrato de Zod, el front muestra un error de contrato.
+`?mesa=N` con N entero entre 1 y 10. Si falta, tiene otro formato o está fuera de rango, el pedido es
+para retirar en la barra y `input` no lleva `mesaId`.
 
 ## Estructura
 
 ```
 src/
-  api/          # cliente HTTP único
+  api/          # graphql.ts (consultar, único fetch), operaciones.ts, cliente.ts
   components/   # SelectorCafe, Pasteleria, MenuProductos, EncabezadoMesa, Carrito, ConfirmacionPedido
   context/      # CarritoContext con useReducer
-  domain/       # reglas puras: café, precios, mesa, carrito y armado del pedido
-  schemas/      # contratos Zod (productos y pedidos)
+  domain/       # reglas puras: café, precio (formato), mesa, carrito, estado y variables del pedido
+  schemas/      # Zod: dominio y una respuesta por operación GraphQL
   styles/       # Bootstrap personalizado con SASS
-  test/         # unit, components, integration, MSW
-e2e/            # Playwright
+  test/         # unit, components, integration, MSW (graphql)
+e2e/            # Playwright (pendiente de adaptar)
 ```

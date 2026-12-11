@@ -6,3 +6,5 @@ uploads
 *.md
 !README.md
 .env
+# Menú de mesa React (spec 023): no forma parte de la imagen de la API
+menu-mesa
