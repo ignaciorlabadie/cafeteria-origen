@@ -70,8 +70,8 @@ spec 023 (`CA-2: manda los valores solo en variables…`).
 - `src/test/integration/`: el cliente GraphQL (`graphql.test.ts`), las operaciones del dominio y los
   recorridos del menú y la confirmación con MSW.
 - `e2e/`: recorridos con Playwright del TP3. **Todavía apuntan al backend REST del TP3**: se adaptan
-  a `resetear`/`sembrar` de GraphQL cuando existan la 004, la 005 y el entorno E2E de la 022 (tarea
-  T020 de la spec).
+  a `resetear`/`sembrar` de GraphQL en la spec 022, que define el entorno E2E (la tarea T020 de la
+  023 se movió allá).
 
 ## Cómo habla con la API
 
