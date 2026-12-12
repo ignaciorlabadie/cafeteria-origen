@@ -47,7 +47,8 @@ lógica ni haga su propio `fetch`.
   es ese texto y cuyo `code` es `BAD_USER_INPUT`, aunque también venga `data`.
 - **CA-5**: **Dado** una respuesta `403 { "error": "Token anti-CSRF inválido o ausente." }` (fuera
   del formato GraphQL), **entonces** rechaza con ese texto y `code` `FORBIDDEN`. **Dado** que el
-  `fetch` falla o el cuerpo no es JSON, **entonces** rechaza con «Error de conexión con el servidor.».
+  `fetch` falla o el cuerpo no es JSON, **entonces** rechaza con «Error de conexión con el servidor.»
+  y `code` `INTERNAL_SERVER_ERROR`.
 - **CA-6**: **Dado** una operación sin nombre (`{ yo { id } }` o `query { yo { id } }`), **cuando** se
   llama a `consultar`, **entonces** rechaza con «La operación debe tener nombre.» **sin** hacer `fetch`.
 
@@ -68,19 +69,25 @@ contenido; recorrer el sitio a mano con DevTools.
 - **CA-9**: **Dado** `/js/app.js`, **cuando** se inspecciona, **entonces** llama a `consultar(`,
   define las operaciones con nombre `CatalogoSitio`, `CrearPedido`, `ResenasSitio`, `CrearResena`,
   `SesionSitio`, `LoginSitio` y `LogoutSitio`, y **no** contiene `innerHTML`, `/api/`, `${` (sin
-  interpolar valores en las operaciones) ni `gramosCafe` (el menú no lo pide).
+  interpolar valores en las operaciones) ni `gramosCafe` (el menú no lo pide). La selección de
+  `CatalogoSitio` es exactamente `id nombre tipo tamanio precio variedad { nombre }`.
 - **CA-10**: **Dado** `GET /`, **cuando** se inspecciona el HTML, **entonces** los filtros de tipo usan
   `data-tipo="EXPRESO"`, `"FILTRADO"` y `"PASTELERIA"`; la mesa es `<input type="number">` sin el
-  campo `pedido-cliente`; la sección de reseñas tiene el formulario de login (`#form-login`) y el de
-  reseña **no** tiene `resena-autor`.
+  campo `pedido-cliente`; la sección de reseñas tiene el formulario de login (`#form-login`) con su
+  `#login-feedback`, y el de reseña **no** tiene `resena-autor`.
+- **CA-15**: **Dado** el carrito, **cuando** se inspeccionan `index.html` y `app.js`, **entonces** el
+  carrito muestra cada ítem con su precio unitario (el que devolvió la API) y su cantidad, **sin**
+  subtotales ni total: `index.html` no tiene `#resumen-total` y `app.js` no multiplica ni suma
+  precios. El único total que se muestra es el que devuelve `crearPedido` (CA-12).
 
-### Historia 3 · Errores sin perder el estado (Prioridad: P2)
+### Historia 3 · Errores sin perder el estado (Prioridad: P1)
 
-Verificación manual en esta spec y recorrido «cliente envía pedido» de la 022.
+Verificación manual en esta spec; los tests automáticos los escribe la 022 (ver «Excepciones»).
 
 - **CA-11**: **Dado** un carrito con ítems, **cuando** `crearPedido` rechaza (por ejemplo con una mesa
   inexistente, `BAD_USER_INPUT`), **entonces** se muestra el `message` con `textContent` en
-  `#pedido-feedback` y el carrito **no** se vacía.
+  `#pedido-feedback` y el carrito **no** se vacía. **Dado** un carrito vacío, **cuando** se envía el
+  formulario, **entonces** no se llama a `crearPedido` y se muestra «Agregá al menos un producto.».
 - **CA-12**: **Dado** un pedido aceptado, **entonces** se muestra «¡Pedido #id recibido! Total $…» con
   la mesa o «para retirar en la barra» si se envió sin mesa, y el carrito se vacía.
 - **CA-13**: **Dado** un visitante sin sesión, **entonces** la sección de reseñas muestra el login y
@@ -93,7 +100,6 @@ Verificación manual en esta spec y recorrido «cliente envía pedido» de la 02
 ### Casos borde
 
 - Mesa vacía → `mesaId: null` (para retirar). Una mesa no numérica no se envía: la valida el input.
-- Carrito vacío → no se llama a `crearPedido`; se muestra «Agregá al menos un producto.».
 - Sesión vencida o token CSRF ausente → el 403 llega como rechazo (CA-5) y se muestra el mensaje.
 - Búsqueda de más de 100 caracteres → el servidor responde `BAD_USER_INPUT` y el menú muestra el
   mensaje sin romperse.
@@ -110,7 +116,8 @@ Verificación manual en esta spec y recorrido «cliente envía pedido» de la 02
 - **FR-005**: El menú MUST pedir solo `id nombre tipo tamanio precio variedad { nombre }`.
 - **FR-006**: Todo dato o mensaje de la API MUST pintarse con `textContent`/`createElement`.
 - **FR-007**: Si un pedido es rechazado, el carrito MUST conservarse.
-- **FR-008**: El sitio MUST NOT recalcular precios: el precio y el total salen de la API (003, 004).
+- **FR-008**: El sitio MUST NOT calcular precios, subtotales ni totales (constitución IV): el carrito
+  muestra el precio unitario de la API y la cantidad, y el total sale de `crearPedido` (003, 004).
 
 ## Contrato (fragmento del SDL, sin cambios)
 
@@ -175,6 +182,19 @@ mutation LogoutSitio { logout }
 - **SC-001**: En DevTools, cargar el menú hace **un** `POST /graphql` para el catálogo y ninguna
   petición a `/api/`.
 - **SC-002**: El recorrido E2E «cliente arma y envía un pedido» de la 022 pasa.
+
+## Excepciones a la constitución (justificadas, Gobernanza)
+
+- **CA-11 a CA-14 sin test propio en esta spec (principio II).** Son interacciones del navegador
+  (DOM, eventos) y el repo no tiene entorno DOM para Vitest; agregar uno sería una dependencia nueva.
+  La spec 022 (E2E con Playwright) MUST incluir tests cuyo nombre empiece con `019 CA-11`,
+  `019 CA-12`, `019 CA-13` y `019 CA-14`. Queda anotado en la fila de la 022 de `ROADMAP.md`. Mismo
+  criterio que la 020 con sus CA-3 a CA-8.
+- **Sin `npm run test:e2e` antes del PR (flujo de trabajo).** El script llega con la 022. Hasta
+  entonces se corre el resto de la batería y la verificación manual de `plan.md`.
+- **Archivos escritos sin `/speckit-specify`, `/speckit-plan` ni `/speckit-tasks` (principio I).** Se
+  redactaron directamente con la estructura de Spec-Kit y el formato condensado de `AGENTS.md`
+  (tres archivos), y se revisaron con `/speckit-analyze` antes del PR.
 
 ## Supuestos
 

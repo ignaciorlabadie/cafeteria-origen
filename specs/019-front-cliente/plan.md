@@ -15,7 +15,7 @@ de reseñas. El servidor y el SDL no cambian.
 |---|---|
 | II · TDD trazable | tests unitarios de `consultar` y tests estáticos del sitio en rojo → implementación en verde |
 | III · Seguridad | `variables`, `textContent`, token CSRF, autorización en el servidor |
-| IV · Dominio | precios y totales vienen de la API (`calcularPrecio()`), el front no recalcula |
+| IV · Dominio | el carrito muestra el precio unitario de la API sin subtotales ni total; el total sale de `crearPedido` (D7, CA-15) |
 | V · Front | un único `fetch`, operaciones con nombre, solo campos necesarios, errores sin perder estado |
 | VI · Pirámide | unitario (`consultar`) + integración de assets (supertest) + E2E (022) |
 
@@ -61,24 +61,31 @@ legible («Espresso», «Filtrado», «Pastelería»).
 
 **D7 · Pedido.** La mesa pasa a `<input type="number" min="1" step="1">` opcional: vacío → `mesaId:
 null`. Se quita «Tu nombre», que no existe en el SDL. `productoId` viaja como string (es `ID`). Ante un
-rechazo, el carrito queda intacto (ya era así; se mantiene).
+rechazo, el carrito queda intacto (ya era así; se mantiene). Con el carrito vacío no se llama a la API.
+El carrito y el resumen dejan de calcular `precio × cantidad` y el total (hoy lo hace `renderCarrito`):
+cada ítem muestra «precio c/u × cantidad» y se quita `#resumen-total`. El total se muestra con la
+respuesta de `crearPedido`, con la nota «El total lo calcula el servidor al enviar el pedido».
 
-**D8 · Reseñas con sesión.** Al cargar, `SesionSitio`. Sin sesión: `#form-login` (usuario y contraseña)
-y `#form-resena` oculto (`hidden`). Con sesión: «Hola, usuario», «Salir» y el formulario sin el campo
+**D8 · Reseñas con sesión.** Al cargar, `SesionSitio`. Sin sesión: `#form-login` (usuario y contraseña,
+errores en `#login-feedback`) y `#form-resena` oculto (`hidden`). Con sesión: «Hola, usuario», «Salir» y el formulario sin el campo
 autor. El textarea admite entre 1 y 500 caracteres y la puntuación va de 1 a 5 (007).
 
 **D9 · Tests sin dependencias nuevas.** `graphql.js` se prueba en Node con `node:vm`: se ejecuta el
 archivo en un contexto con `window`, `document.cookie` y un `fetch` falso, tipados sin `any`. El HTML y
 `app.js` se prueban con supertest contra `app` (patrón de `tests/barra.test.ts` de la 020). La
-interacción (CA-11 a CA-14) se verifica a mano y la cubre la E2E de la 022.
+interacción (CA-11 a CA-14) se verifica a mano y la 022 MUST sumar tests `019 CA-11` a `019 CA-14`
+(ver «Excepciones» en `spec.md`). CA-15 es estático: `index.html` sin `resumen-total` y `app.js` sin
+multiplicaciones con `precio` (regex `precio\s*\*|\*\s*[\w.]*precio`) ni acumuladores de total.
 
 ## Verificación
 
 `npm run typecheck`, `npm run codegen` (sin diff), `npm test`, `npm run test:seguridad` y
-`npm run check:security`. Manual con `npm run dev`:
+`npm run check:security`. `npm run test:e2e` todavía no existe (llega con la 022); la excepción se
+justifica en el PR. Manual con `npm run dev`:
 1. Filtros por tipo, origen y texto; DevTools muestra un `POST /graphql` y ningún `/api/`.
 2. Pedido mesa 4 (2 expresos medianos de Colombia + 1 muffin) → total $17.220; sin mesa → «para
-   retirar»; mesa 999 → mensaje y carrito intacto.
+   retirar»; mesa 999 → mensaje y carrito intacto; carrito vacío → «Agregá al menos un producto.» y
+   ningún `POST`; el carrito no muestra subtotales ni total antes de enviar.
 3. Login como `cliente`, publicar `<b>hola</b>` → se ve como texto; Salir → vuelve el login.
 
 ## Riesgos
