@@ -199,6 +199,36 @@ entradas, y al menos 2 sobre las fallas 25 a 32.
   Se pasan [mesaId, estado === null ? null : internos(estado)]. check:security volvió a 48/48 y
   los tests siguieron en verde. Lección: si el checklist prohíbe interpolación, no alcanza con
   parametrizar los valores; la consulta tiene que quedar estática.
+
+## 12. La spec del front dejaba que el carrito calculara el total
+
+- **Qué se pidió**: escribir la spec 019 (cliente `graphql.js` y migración de `app.js`).
+- **Qué devolvió**: una spec con FR-008 («el sitio no recalcula precios») y la fila «IV · Dominio,
+  el front no recalcula» en el plan, pero sin ninguna tarea que tocara el carrito. El `app.js` del
+  TP4 calcula `precio × cantidad` y suma un total en `renderCarrito`, y la spec lo dejaba igual.
+- **Qué estaba mal**: contradecía el principio IV de la constitución («ni la API ni el front
+  recalculan precios ni totales»). Se habría implementado un front que declara cumplir la regla y no
+  la cumple.
+- **Cómo se detectó**: revisión con `/speckit-analyze` antes del PR de la spec (hallazgo C1, crítico):
+  FR-008 sin tareas y en conflicto con el código existente.
+- **Cómo se corrigió**: commit `spec: 019 ajustes del análisis`. Se agregó el CA-15 (el carrito
+  muestra precio unitario y cantidad, sin subtotales ni total; el total sale de `crearPedido`) con un
+  test estático en `tests/front-sitio.test.ts`. Lección: un requisito que no tiene tarea ni test no
+  está cubierto, aunque el plan diga que se cumple.
+
+## 13. Un criterio de la spec que el código viejo ya cumplía (test que pasaba en rojo)
+
+- **Qué se pidió**: escribir los tests en rojo de la 019.
+- **Qué devolvió**: el test de CA-9 «`app.js` no contiene `/api/`» **pasó** contra el `app.js` del
+  TP4, que todavía usa REST.
+- **Qué estaba mal**: el `app.js` viejo arma las URLs con `var API = '/api'` y `API + '/productos'`,
+  así que el texto `/api/` nunca aparece. El criterio, tal como lo había redactado el agente en la
+  spec, no detectaba el uso de REST.
+- **Cómo se detectó**: al correr el rojo: 20 fallando y 1 pasando. Un test nuevo que pasa antes de
+  implementar es una señal de que no prueba lo que dice.
+- **Cómo se corrigió**: siguiendo AGENTS.md, primero `spec: 019 corregir CA-9` (prohíbe `/api`) y
+  recién después el test; el rojo quedó en 21/21. Lección: confirmar que **cada** test del rojo
+  falla, no solo que la suite falla.
 ---
 
 ## Pendientes detectados (todavía sin entrada)
