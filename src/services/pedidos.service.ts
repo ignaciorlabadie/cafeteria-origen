@@ -226,12 +226,14 @@ export async function registrar(mesaId: number | null, items: ItemPedido[]): Pro
 
 /** Pedido con su mesa (LEFT JOIN), o `null` si no existe (D4). */
 export async function obtenerFila(id: Id): Promise<PedidoFila | null> {
+  const idNumerico = Number(id);
+  if (!Number.isSafeInteger(idNumerico) || idNumerico <= 0) return null;
   const { rows } = await db.query<PedidoFila>(
     `SELECT p.*, m.numero AS mesa_numero
        FROM pedidos p
        LEFT JOIN mesas m ON m.id = p.mesa_id
       WHERE p.id = $1`,
-    [id]
+    [idNumerico]
   );
   return rows[0] ?? null;
 }

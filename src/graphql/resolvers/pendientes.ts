@@ -15,7 +15,6 @@ function pendiente(): never {
 }
 
 export const queriesPendientes: QueryResolvers = {
-  pedido: pendiente, // spec 005
   pedidos: pendiente, // spec 006
 };
 
