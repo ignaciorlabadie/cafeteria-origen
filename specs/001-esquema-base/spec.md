@@ -103,7 +103,7 @@ mantener ocultos los detalles internos es la corrección de las fallas 21–22 d
 - **CA-13**: **Dado** un error inesperado, **cuando** se formatea, **entonces** el detalle completo
   se registra en el log del servidor (y solo ahí).
 - **CA-14**: **Dado** una operación del esquema que todavía no tiene spec implementada (por ejemplo,
-  `productos`), **cuando** se la invoca, **entonces** responde un error con
+  `pedidos`), **cuando** se la invoca, **entonces** responde un error con
   `extensions.code = NOT_IMPLEMENTED` y el mensaje «Esta operación todavía no está disponible.»,
   sin stack trace.
 

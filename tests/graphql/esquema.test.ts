@@ -89,8 +89,8 @@ describe('Spec 001 · esquema publicado (resolvers)', () => {
     expect(resultado.data).toBeUndefined();
   });
 
-  test('CA-14: una query sin spec (pedido) responde NOT_IMPLEMENTED sin stack', async () => {
-    const resultado = await ejecutar('query PedidoX { pedido(id: "1") { id } }');
+  test('CA-14: una query sin spec (pedidos) responde NOT_IMPLEMENTED sin stack', async () => {
+    const resultado = await ejecutar('query PedidosX { pedidos { id } }');
     const error = resultado.errors?.[0];
     expect(error?.extensions?.code).toBe('NOT_IMPLEMENTED');
     expect(error?.message).toBe('Esta operación todavía no está disponible.');

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import * as comentarios from '../../services/comentarios.service';
 import * as reportes from '../../services/reportes.service';
 import * as usuarios from '../../services/usuarios.service';
+import * as pedidos from '../../services/pedidos.service';
 import type { UsuarioSesion } from '../../tipos';
 import { entradaInvalida, requiereRol } from '../errores';
 import { validar, filtroProductosSchema } from '../validacion';
@@ -77,4 +78,7 @@ export const Query: QueryResolvers = {
 
   /** Spec 002: detalle de un producto por id. Público: conocer el id alcanza (spec 002, CA-5). */
   producto: async (_padre, { id }) => catalogo.obtener(id),
+
+  /** Spec 005: público; null si el id no existe o no es válido. */
+pedido: (_padre, { id }) => pedidos.obtenerFila(id),
 };
