@@ -41,9 +41,9 @@ sesión, con el número de pedido que le devolvió `crearPedido`.
   solo ve lo que define el contrato (`id`, `mesa`, `estado`, `items`, `total`, `creadoEn`): el tipo
   `Pedido` no tiene datos personales (nombre del cliente, usuario ni IP).
 - **CA-7**: **Dado** un anónimo, **cuando** pide `pedido(id) { mesa { pedidos { id } } }`,
-  **entonces** recibe `FORBIDDEN` en ese campo y no ve los otros pedidos de la mesa (el control lo
-  implementa la 006 y lo audita la 016; este test queda en rojo hasta la 006 y se marca como
-  dependiente en `tasks.md`).
+  **entonces** recibe `UNAUTHENTICATED` en ese campo y no ve los otros pedidos de la mesa (el
+  control lo implementa la 006 y lo audita la 016; este test queda en rojo hasta la 006 y se marca
+  como dependiente en `tasks.md`). Un cliente recibe `FORBIDDEN`.
 
 ## Requisitos *(obligatorio)*
 
@@ -67,7 +67,7 @@ type Query {
 | Situación | `extensions.code` | Mensaje | CA |
 |---|---|---|---|
 | Pedido inexistente o id inválido | — (devuelve `null`) | — | CA-4 |
-| Anónimo pide `mesa.pedidos` | `FORBIDDEN` | «No tenés permisos para esta operación.» | CA-7 |
+| Anónimo pide `mesa.pedidos` | `UNAUTHENTICATED` | «Necesitás iniciar sesión.» | CA-7 |
 
 ## Riesgos de seguridad
 
