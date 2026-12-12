@@ -151,4 +151,12 @@ export const Mutation: MutationResolvers = {
     requiereRol(contexto, 'admin');
     return conErroresDeDominio(() => conexion.probar(argumentos.host));
   },
+
+  /** Spec 006 (D2, D4): solo barista o admin; transición validada y atómica. */
+  cambiarEstadoPedido: async (_padre, { id, estado }, contexto) => {
+    requiereRol(contexto, 'barista', 'admin');
+    const fila = await conErroresDeDominio(() => pedidos.cambiarEstadoValidado(id, estado));
+    if (!fila) throw noEncontrado('Pedido no encontrado.');
+    return fila;
+  },
 };

@@ -34,7 +34,7 @@ const rangoReporte = z.object({
   hasta: fecha.nullish(),
 });
 
-/** Queries implementadas. Las que todavía no tienen spec están en `pendientes.ts`. */
+/** Queries implementadas. */
 export const Query: QueryResolvers = {
   /** Usuario de la sesión actual, o `null` si no hay sesión (spec 001, CA-6, CA-7, CA-22). */
   yo: (_padre, _argumentos, contexto) => contexto.usuario,
@@ -80,5 +80,11 @@ export const Query: QueryResolvers = {
   producto: async (_padre, { id }) => catalogo.obtener(id),
 
   /** Spec 005: público; null si el id no existe o no es válido. */
-pedido: (_padre, { id }) => pedidos.obtenerFila(id),
+  pedido: (_padre, { id }) => pedidos.obtenerFila(id),
+
+  /** Spec 006 (D4): barista, mozo o admin; filtros opcionales por mesa y estado. */
+  pedidos: (_padre, { mesaId, estado }, contexto) => {
+    requiereRol(contexto, 'barista', 'mozo', 'admin');
+    return pedidos.listarFilas({ mesaId: mesaId ?? null, estado: estado ?? null });
+  },
 };
