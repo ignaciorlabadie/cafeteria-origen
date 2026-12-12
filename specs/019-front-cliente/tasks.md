@@ -21,7 +21,7 @@ Orden TDD: `test: 019 front cliente (rojo)` y `feat: 019 front cliente (verde)`.
 - [ ] T008 [P] [US2] **CA-7**: `GET /` carga `graphql.js` antes que `app.js`, sin `<script>` inline
 - [ ] T009 [P] [US2] **CA-8**: `fetch(` en `graphql.js` y no en `app.js`
 - [ ] T010 [P] [US2] **CA-9**: `app.js` usa `consultar(`, define las 7 operaciones con nombre y la
-  selección exacta de `CatalogoSitio`; sin `innerHTML`, `/api/`, `${` ni `gramosCafe`
+  selección exacta de `CatalogoSitio`; sin `innerHTML`, `/api`, `${` ni `gramosCafe`
 - [ ] T011 [P] [US2] **CA-10**: chips del enum, mesa `type="number"` sin `pedido-cliente`,
   `#form-login` y `#login-feedback`, sin `resena-autor`
 - [ ] T012 [P] [US2] **CA-15**: `index.html` sin `resumen-total`; `app.js` sin multiplicaciones con

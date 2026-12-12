@@ -34,7 +34,9 @@ queda se reparte entre los otros tres para equilibrar commits:
 |---|---|---|---|---|
 | Ramiro | 007, 008, 009 | 012 (falla 26) | 021 admin | `USO-DE-IA.md` (consolidar) y 3.ª sesión exportada |
 | Juan | 004, 005, 006, 010 | 016 (falla 30) | 020 `barra.html` | `REST-VS-GRAPHQL.md` (medición con DevTools) |
-| Emmanuel | 002, 003 | 014 (falla 28), batería TP4 migrada, `check:security`, borrar rutas REST | 019 cliente, 022 E2E | `README.md` |
+| Emmanuel | 002, 003 | 014 (falla 28), batería TP4 migrada, `check:security`, borrar rutas REST | 022 E2E | `README.md` |
+
+El 12/12 Ignacio tomó la 019 (cliente `graphql.js`) para destrabar la 020, la 021 y la 022.
 | Los tres | | Reflexión de su falla en `SEGURIDAD-GRAPHQL.md` | | Video |
 
 ## Estado de fases
@@ -45,7 +47,7 @@ queda se reparte entre los otros tres para equilibrar commits:
 | 1 · Esquema base | 09–10/12 | SDL, codegen, contexto, errores, `formatError`, `/graphql` montado | ✅ Mergeada (#18 spec, #19 implementación) |
 | 2 · Funcionalidades | 10–15/12 | Specs 002–010 | 🚧 002 a 009 mergeadas; falta 010 |
 | 3 · Seguridad GraphQL | 14–17/12 | Fallas 25–32 (specs 011–018) + batería TP4 migrada | 🚧 6 de 8 mergeadas (#22–#27, #31); 016 con spec aprobada (#32); 014 sin spec |
-| 4 · Front | 15–18/12 | `graphql.js`, `barra.html`, admin, E2E Playwright | 🚧 Spec 020 aprobada (#33); 019, 021 y 022 sin spec; 023 (opcional) mergeada (#36) |
+| 4 · Front | 15–18/12 | `graphql.js`, `barra.html`, admin, E2E Playwright | 🚧 019 implementada (spec #42, implementación en PR); spec 020 aprobada (#33); 021 y 022 sin spec; 023 (opcional) mergeada (#36) |
 | 5 · Cierre | 18–21/12 | Documentación, bitácora, sesiones, video, `dev` → `main` | ⬜ |
 
 ## Fase 0 — Infraestructura
@@ -104,10 +106,10 @@ Además: migrar `tests/seguridad*.test.ts` a GraphQL y ampliar `scripts/check-se
 
 | Spec | Contenido | Estado | Dueño |
 |---|---|---|---|
-| 019-front-cliente | `public/js/graphql.js` (`consultar`), migrar `app.js` | ⬜ | Emmanuel |
-| 020-barra | `barra.html`: cola en una consulta, avanzar estado, polling 10 s | 📝 Spec aprobada (#33); implementación después de la 006 y la 019 | Juan |
+| 019-front-cliente | `public/js/graphql.js` (`consultar`), migrar `app.js`, login de reseñas, carrito sin totales | 🚧 Spec mergeada (#42); implementación en PR | Ignacio (reasignada el 12/12) |
+| 020-barra | `barra.html`: cola en una consulta, avanzar estado, polling 10 s | 📝 Spec aprobada (#33); se puede implementar cuando se mergee la 019 | Juan |
 | 021-front-admin | Migrar `admin.js` (imágenes siguen por REST) | ⬜ | Ramiro |
-| 022-e2e | Playwright: cliente envía pedido; barista lo pasa a LISTO. Incluye la T020 de la 023: adaptar `menu-mesa/e2e/` (`playwright.config.ts` y `helpers.ts`) a `resetear`/`sembrar` por `/graphql` y medir SC-003 | ⬜ | Emmanuel |
+| 022-e2e | Playwright: cliente envía pedido; barista lo pasa a LISTO. Incluye la T020 de la 023: adaptar `menu-mesa/e2e/` (`playwright.config.ts` y `helpers.ts`) a `resetear`/`sembrar` por `/graphql` y medir SC-003. **También incluye los tests `019 CA-11` a `019 CA-14`** (excepción justificada en la spec 019) | ⬜ | Emmanuel |
 | 023-menu-mesa-graphql (opcional) | Menú de mesa React del TP3 en `menu-mesa/`, con MSW GraphQL (+10) | ✅ Mergeada (#36); T020 movida a la 022 | Ignacio |
 
 ## Fase 5 — Cierre
