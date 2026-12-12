@@ -71,10 +71,14 @@ commit propio (`spec: 023 corregir CA-n`).
 - [x] T019 `.github/workflows/ci.yml` (job `menu-mesa`) y `.dockerignore` (`menu-mesa`); correr
   `npm test`, `npm run lint` y `npm run build` en `menu-mesa/` y los checks de la raíz; commitear el verde
 
-## Fase 4: Cierre (bloqueada)
+## Fase 4: Cierre
 
-- [ ] T020 Adaptar `menu-mesa/e2e/` a la API GraphQL (`resetear`/`sembrar`) cuando existan la 004, la 005
-  y el entorno E2E de la 022; medir en DevTools un `POST /graphql` por acción (SC-003)
+- [x] ~~T020 Adaptar `menu-mesa/e2e/` a la API GraphQL (`resetear`/`sembrar`) cuando existan la 004, la 005
+  y el entorno E2E de la 022; medir en DevTools un `POST /graphql` por acción (SC-003)~~ → **movida a la
+  022** (12/12): depende del entorno E2E que define esa spec. La 022 la incluye como tarea propia:
+  `menu-mesa/playwright.config.ts` contra la API de este repo (hoy apunta a `../backend` del TP3),
+  `menu-mesa/e2e/helpers.ts` con `resetear` y `sembrar` por `POST /graphql` (hoy usa
+  `/__test__/reset` y `/__test__/seed` de REST) y la medición de SC-003.
 
 ## Cobertura
 

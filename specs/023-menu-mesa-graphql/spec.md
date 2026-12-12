@@ -4,7 +4,8 @@
 
 **Creada**: 2026-12-11
 
-**Estado**: Borrador (pendiente de aprobación del grupo en PR)
+**Estado**: Aprobada e implementada (PR #36). Cerrada el 2026-12-12: la adaptación de los E2E (T020)
+y la verificación de SC-003 pasan a la 022, que define el entorno E2E.
 
 **Dueño**: Ignacio
 
@@ -194,11 +195,13 @@ query SeguirPedido($id: ID!) {
 - **SC-001**: `npm test` de `menu-mesa/` en verde, con los tests nombrados por su `CA-n`.
 - **SC-002**: `npm run build` (TypeScript `strict`, sin `any`) y `npm run lint` sin errores.
 - **SC-003**: Con la API real levantada (después de la 004 y la 005), en DevTools se ve **un**
-  `POST /graphql` para cargar el menú y uno para confirmar.
+  `POST /graphql` para cargar el menú y uno para confirmar. Se verifica en la 022, porque necesita el
+  mismo entorno con la API real que los E2E.
 
 ## Supuestos
 
 - La 004 responde los mensajes de su tabla de errores; los tests usan esos textos como ejemplo, pero
   el menú muestra cualquier `message` que llegue.
-- Fuera de alcance: los E2E de Playwright del TP3 (`menu-mesa/e2e/`), que se adaptan cuando existan
-  la 004, la 005 y el entorno E2E de la 022; Docker para el menú; reseñas y login desde el menú.
+- Fuera de alcance: los E2E de Playwright del TP3 (`menu-mesa/e2e/`), que se adaptan en la 022 porque
+  dependen del entorno E2E que define esa spec (API con `NODE_ENV=test`, base real, `resetear` y
+  `sembrar`); Docker para el menú; reseñas y login desde el menú.
