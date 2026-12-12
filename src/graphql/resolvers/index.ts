@@ -1,5 +1,8 @@
 import type { Resolvers } from '../generated/tipos';
 import { Mutation } from './Mutation';
+import { ItemPedido } from './ItemPedido';
+import { Mesa } from './Mesa';
+import { Pedido } from './Pedido';
 import { mutacionesPendientes, queriesPendientes } from './pendientes';
 import { Producto } from './Producto';
 import { Query } from './Query';
@@ -18,5 +21,8 @@ export function crearResolvers({ conMutacionesDeTest }: { conMutacionesDeTest: b
     Usuario,
     Resena,
     Producto,
+    Pedido,
+    ItemPedido,
+    Mesa,
   };
 }

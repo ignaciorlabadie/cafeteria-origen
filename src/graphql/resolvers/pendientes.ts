@@ -20,6 +20,5 @@ export const queriesPendientes: QueryResolvers = {
 };
 
 export const mutacionesPendientes: MutationResolvers = {
-  crearPedido: pendiente, // spec 004
   cambiarEstadoPedido: pendiente, // spec 006
 };
