@@ -68,8 +68,9 @@ contenido; recorrer el sitio a mano con DevTools.
   aparece en `graphql.js` y **no** en `app.js`.
 - **CA-9**: **Dado** `/js/app.js`, **cuando** se inspecciona, **entonces** llama a `consultar(`,
   define las operaciones con nombre `CatalogoSitio`, `CrearPedido`, `ResenasSitio`, `CrearResena`,
-  `SesionSitio`, `LoginSitio` y `LogoutSitio`, y **no** contiene `innerHTML`, `/api/`, `${` (sin
-  interpolar valores en las operaciones) ni `gramosCafe` (el menú no lo pide). La selección de
+  `SesionSitio`, `LoginSitio` y `LogoutSitio`, y **no** contiene `innerHTML`, `/api` (ninguna URL
+  REST, tampoco armada por concatenación como `'/api' + url`), `${` (sin interpolar valores en las
+  operaciones) ni `gramosCafe` (el menú no lo pide). La selección de
   `CatalogoSitio` es exactamente `id nombre tipo tamanio precio variedad { nombre }`.
 - **CA-10**: **Dado** `GET /`, **cuando** se inspecciona el HTML, **entonces** los filtros de tipo usan
   `data-tipo="EXPRESO"`, `"FILTRADO"` y `"PASTELERIA"`; la mesa es `<input type="number">` sin el
