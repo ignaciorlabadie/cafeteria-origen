@@ -1,5 +1,6 @@
 import * as db from '../db';
 import { calcularPrecio } from '../catalogo';
+import { internos, puedeTransicionar, TRANSICIONES } from './estados';
 import { texto, entero, arrayNoVacio, idEntero, ErrorValidacion } from '../validacion';
 import type {
   EstadoPedido,
@@ -236,6 +237,58 @@ export async function obtenerFila(id: Id): Promise<PedidoFila | null> {
     [idNumerico]
   );
   return rows[0] ?? null;
+}
+
+/** Lista pedidos con su mesa, filtrados por mesa y/o estado (D3). */
+export async function listarFilas({
+  mesaId,
+  estado,
+}: {
+  mesaId: number | null;
+  estado: EstadoPedido | null;
+}): Promise<PedidoFila[]> {
+  const { rows } = await db.query<PedidoFila>(
+    `SELECT p.*, m.numero AS mesa_numero
+       FROM pedidos p
+       LEFT JOIN mesas m ON m.id = p.mesa_id
+      WHERE ($1::int IS NULL OR p.mesa_id = $1)
+        AND ($2::text[] IS NULL OR p.estado = ANY($2::text[]))
+      ORDER BY p.creado_en, p.id`,
+    [mesaId, estado === null ? null : internos(estado)]
+  );
+  return rows;
+}
+
+/**
+ * Cambia el estado solo si la transición es válida y el origen coincide (D2).
+ * Devuelve `null` si el id no existe o no es válido.
+ */
+export async function cambiarEstadoValidado(
+  id: Id,
+  hacia: EstadoPedido
+): Promise<PedidoFila | null> {
+  const idNumerico = Number(id);
+  if (!Number.isSafeInteger(idNumerico) || idNumerico <= 0) return null;
+
+  const origenes = (Object.keys(TRANSICIONES) as EstadoPedido[]).filter((desde) =>
+    puedeTransicionar(desde, hacia)
+  );
+  const estadosOrigen = origenes.flatMap((estado) => internos(estado));
+
+  const { rows } = await db.query<{ id: number }>(
+    `UPDATE pedidos
+        SET estado = $1
+      WHERE id = $2 AND estado = ANY($3::text[])
+    RETURNING id`,
+    [hacia, idNumerico, estadosOrigen]
+  );
+  if (rows.length > 0) return obtenerFila(idNumerico);
+
+  const actual = await obtenerFila(idNumerico);
+  if (!actual) return null;
+  throw new ErrorValidacion(
+    `No se puede pasar un pedido de ${estadoPublico(actual.estado)} a ${hacia}.`
+  );
 }
 
 type FilaItem = { pedido_id: number; cantidad: number; precio_unitario: Numerico } & Producto;

@@ -89,23 +89,6 @@ describe('Spec 001 · esquema publicado (resolvers)', () => {
     expect(resultado.data).toBeUndefined();
   });
 
-  test('CA-14: una query sin spec (pedidos) responde NOT_IMPLEMENTED sin stack', async () => {
-    const resultado = await ejecutar('query PedidosX { pedidos { id } }');
-    const error = resultado.errors?.[0];
-    expect(error?.extensions?.code).toBe('NOT_IMPLEMENTED');
-    expect(error?.message).toBe('Esta operación todavía no está disponible.');
-    expect(error?.extensions?.stacktrace).toBeUndefined();
-  });
-
-  test('CA-14: una mutación sin spec (cambiarEstadoPedido) responde NOT_IMPLEMENTED', async () => {
-    const resultado = await ejecutar(
-      'mutation Avanzar($id: ID!) { cambiarEstadoPedido(id: $id, estado: LISTO) { id } }',
-      { id: '1' },
-      'admin'
-    );
-    expect(codigoDeError(resultado)).toBe('NOT_IMPLEMENTED');
-  });
-
   test('CA-22: yo devuelve null para anónimo y el rol en mayúsculas para cada perfil', async () => {
     const consulta = 'query Yo { yo { id usuario rol } }';
 

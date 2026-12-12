@@ -102,10 +102,12 @@ mantener ocultos los detalles internos es la corrección de las fallas 21–22 d
   no contiene `stacktrace`, `exception`, SQL ni el mensaje original.
 - **CA-13**: **Dado** un error inesperado, **cuando** se formatea, **entonces** el detalle completo
   se registra en el log del servidor (y solo ahí).
-- **CA-14**: **Dado** una operación del esquema que todavía no tiene spec implementada (por ejemplo,
-  `pedidos`), **cuando** se la invoca, **entonces** responde un error con
-  `extensions.code = NOT_IMPLEMENTED` y el mensaje «Esta operación todavía no está disponible.»,
-  sin stack trace.
+- **CA-14** *(retirado por la spec 006)*: ya no quedan operaciones del contrato sin spec
+  implementada; `NOT_IMPLEMENTED` dejó de emitirse al cerrar la Fase 2.
+- Eliminá la línea 321 (fila de NOT_IMPLEMENTED en la tabla de errores).
+- Reemplazá las líneas 221-223 por:
+- **FR-010** *(retirado por la spec 006)*: ya no hay operaciones del contrato sin spec implementada;
+  `NOT_IMPLEMENTED` no se emite.
 
 ---
 
@@ -371,7 +373,7 @@ extend type Mutation {
 - Los nombres del contrato siguen al pie de la letra el SDL de referencia del enunciado; las
   diferencias con la base actual (por ejemplo, `tipo` en minúscula o la tabla `mesas` inexistente) se
   resuelven en las specs 002–010, no acá.
-- El código `NOT_IMPLEMENTED` es transitorio y no forma parte del contrato final.
+- El código `NOT_IMPLEMENTED` fue transitorio y se retiró al cerrar la Fase 2 (spec 006).
 - Mientras dure la migración conviven REST y GraphQL; las rutas REST se eliminan al cerrar la Fase 2.
 - El renombre de la subida de imágenes a `POST /api/admin/imagenes` queda para la spec del front de
   administración (021).

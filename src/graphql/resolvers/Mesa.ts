@@ -1,11 +1,13 @@
-import { noImplementado } from '../errores';
+import * as pedidos from '../../services/pedidos.service';
+import { requiereRol } from '../errores';
 import type { MesaResolvers } from '../generated/tipos';
 
 export const Mesa: MesaResolvers = {
   id: (mesa) => String(mesa.id),
   numero: (mesa) => mesa.numero,
-  // Lo implementa la spec 006.
-  pedidos: () => {
-    throw noImplementado();
+  /** Spec 006 (D4): solo el personal ve los pedidos de una mesa (falla 30). */
+  pedidos: (mesa, { estado }, contexto) => {
+    requiereRol(contexto, 'barista', 'mozo', 'admin');
+    return pedidos.listarFilas({ mesaId: mesa.id, estado: estado ?? null });
   },
 };

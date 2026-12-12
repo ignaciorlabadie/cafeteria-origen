@@ -11,7 +11,7 @@ Orden TDD: `test: 005 seguir pedido (rojo)` y `feat: 005 seguir pedido (verde)`.
 - [ ] T001 Agregar `tests/graphql/seguir-pedido.test.ts` al script `test`
 - [ ] T002 [P] [US1] **CA-1** (crear con `crearPedido` en la mesa 5 y comparar con `pedido(id)` como anónimo), **CA-2** (`UPDATE pedidos SET estado = 'EN_PREPARACION'`), **CA-3** (insertar con SQL una fila estilo REST: `estado = 'abierto'`, `mesa = '4'`, sin `mesa_id`)
 - [ ] T003 [P] [US1] **CA-4** (`99999`, `abc`, `0` → `null`), **CA-5** (no `NOT_IMPLEMENTED`)
-- [ ] T004 [P] [US2] **CA-6** (introspección en test del tipo `Pedido`: los campos son exactamente `id mesa estado items total creadoEn`), **CA-7** (anónimo pide `mesa { pedidos { id } }` → `FORBIDDEN`; `test.todo` si la 006 no está mergeada, plan.md D3)
+- [ ] T004 [P] [US2] **CA-6** (introspección en test del tipo `Pedido`: los campos son exactamente `id mesa estado items total creadoEn`), **CA-7** (anónimo pide `mesa { pedidos { id } }` → `UNAUTHENTICATED`; `test.todo` si la 006 no está mergeada, plan.md D3)
 - [ ] T005 Correr `npm test`, confirmar el rojo y commitear
 
 ## Fase 2: Implementación (commit verde)
