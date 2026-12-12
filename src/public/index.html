@@ -122,9 +122,9 @@
       <div class="filters">
         <div class="chips" role="group" aria-label="Filtrar por tipo">
           <button class="chip is-active" data-tipo="">Todo</button>
-          <button class="chip" data-tipo="espresso">Espresso</button>
-          <button class="chip" data-tipo="filtrado">Filtrado</button>
-          <button class="chip" data-tipo="pasteleria">Pastelería</button>
+          <button class="chip" data-tipo="EXPRESO">Espresso</button>
+          <button class="chip" data-tipo="FILTRADO">Filtrado</button>
+          <button class="chip" data-tipo="PASTELERIA">Pastelería</button>
         </div>
         <div class="filter-fields">
           <label class="field">
@@ -170,16 +170,10 @@
 
         <form class="card form-card" id="form-pedido" novalidate>
           <h3>Datos del pedido</h3>
-          <div class="grid-2">
-            <label class="field">
-              <span>Mesa</span>
-              <input type="text" id="pedido-mesa" name="mesa" required minlength="1" maxlength="10" placeholder="Ej: 4">
-            </label>
-            <label class="field">
-              <span>Tu nombre</span>
-              <input type="text" id="pedido-cliente" name="cliente" required minlength="2" maxlength="40" placeholder="Ej: Ana">
-            </label>
-          </div>
+          <label class="field">
+            <span>Mesa (vacío = para retirar en la barra)</span>
+            <input type="number" id="pedido-mesa" name="mesa" min="1" step="1" inputmode="numeric" placeholder="Ej: 4">
+          </label>
           <button type="submit" class="btn btn-primary btn-block">Enviar pedido a la barra</button>
           <p class="form-feedback" id="pedido-feedback"></p>
         </form>
@@ -189,11 +183,7 @@
         <div class="card summary-card">
           <h3>Tu pedido</h3>
           <ul class="summary-list" id="resumen-carrito"></ul>
-          <div class="summary-total">
-            <span>Total</span>
-            <strong id="resumen-total">$ 0,00</strong>
-          </div>
-          <p class="muted small">Los precios se calculan en el servidor a partir
+          <p class="muted small">El total lo calcula el servidor al enviar el pedido, a partir
             del catálogo (costo del café + precio base).</p>
         </div>
       </aside>
@@ -210,12 +200,27 @@
       </header>
 
       <div class="reviews-layout">
-        <form class="card form-card" id="form-resena">
-          <h3>Dejá tu reseña</h3>
+        <div class="reviews-side">
+        <form class="card form-card" id="form-login">
+          <h3>Iniciá sesión para dejar tu reseña</h3>
           <label class="field">
-            <span>Tu nombre</span>
-            <input type="text" id="resena-autor" name="autor" required minlength="2" maxlength="40" placeholder="¿Cómo te llamás?">
+            <span>Usuario</span>
+            <input type="text" id="login-usuario" name="usuario" required autocomplete="username">
           </label>
+          <label class="field">
+            <span>Contraseña</span>
+            <input type="password" id="login-contrasena" name="contrasena" required autocomplete="current-password">
+          </label>
+          <button type="submit" class="btn btn-primary btn-block">Ingresar</button>
+          <p class="form-feedback" id="login-feedback"></p>
+        </form>
+
+        <form class="card form-card" id="form-resena" hidden>
+          <div class="sesion-activa">
+            <p>Hola, <strong id="sesion-usuario"></strong></p>
+            <button type="button" class="btn btn-ghost" id="btn-salir">Salir</button>
+          </div>
+          <h3>Dejá tu reseña</h3>
           <label class="field">
             <span>Puntuación</span>
             <select id="resena-calificacion" name="calificacion" required>
@@ -228,11 +233,12 @@
           </label>
           <label class="field">
             <span>Tu opinión</span>
-            <textarea id="resena-texto" name="texto" rows="4" required minlength="3" maxlength="280" placeholder="¿Qué te gustó?"></textarea>
+            <textarea id="resena-texto" name="texto" rows="4" required minlength="1" maxlength="500" placeholder="¿Qué te gustó?"></textarea>
           </label>
           <button type="submit" class="btn btn-primary btn-block">Publicar reseña</button>
           <p class="form-feedback" id="resena-feedback"></p>
         </form>
+        </div>
 
         <div class="reviews-list" id="lista-resenas">
           <p class="empty">Cargando reseñas…</p>
@@ -256,6 +262,7 @@
   </div>
 </footer>
 
+<script src="/js/graphql.js"></script>
 <script src="/js/app.js"></script>
 </body>
 </html>
