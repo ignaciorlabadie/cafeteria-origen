@@ -104,5 +104,24 @@ describe('Spec 005 · Seguir un pedido', () => {
     ]);
   });
 
-  test.todo('CA-7: anónimo pide mesa.pedidos → FORBIDDEN (lo implementa la spec 006)');
+  test('CA-7: anónimo pide mesa.pedidos → UNAUTHENTICATED y mesa null', async () => {
+    const id = await crear();
+    const r = await ejecutar(
+      `query MesaPedidos($id: ID!) {
+        pedido(id: $id) {
+          id
+          estado
+          mesa { numero pedidos { id } }
+        }
+      }`,
+      { id },
+      'anonimo'
+    );
+
+    expect(codigoDe(r)).toBe('UNAUTHENTICATED');
+    const p = pedidoDe(r)!;
+    expect(p.id).toBe(id);
+    expect(p.estado).toBe('PENDIENTE');
+    expect(p.mesa).toBeNull();
+  });
 });
