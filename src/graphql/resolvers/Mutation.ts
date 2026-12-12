@@ -4,6 +4,7 @@ import { cerrarSesionesDe } from '../../middleware/sesion';
 import * as comentarios from '../../services/comentarios.service';
 import * as conexion from '../../services/conexion.service';
 import { bloqueado, registrarExito, registrarFallo } from '../../services/intentos.service';
+import * as pedidos from '../../services/pedidos.service';
 import { autenticar, cambiarRol } from '../../services/usuarios.service';
 import type { UsuarioSesion } from '../../tipos';
 import {
@@ -33,6 +34,30 @@ const entradaResena = z.object({
 
 /** Id de usuario: entero positivo en texto. Cualquier otra cosa no existe (spec 009, D2). */
 const idUsuario = z.string().regex(/^[1-9]\d{0,9}$/).transform(Number);
+const MENSAJE_ITEMS_PEDIDO = 'El pedido debe tener entre 1 y 20 productos.';
+const MENSAJE_CANTIDAD_PEDIDO = 'La cantidad de cada producto debe estar entre 1 y 20.';
+const MENSAJE_PRODUCTO_PEDIDO = 'El producto solicitado no existe.';
+
+const idProductoPedido = z.string().regex(/^[1-9]\d{0,9}$/, MENSAJE_PRODUCTO_PEDIDO);
+
+const entradaPedido = z.object({
+  input: z.object({
+    mesaId: z.number().int().positive('La mesa indicada no existe.').nullish(),
+    items: z
+      .array(
+        z.object({
+          productoId: idProductoPedido,
+          cantidad: z
+            .number()
+            .int(MENSAJE_CANTIDAD_PEDIDO)
+            .min(1, MENSAJE_CANTIDAD_PEDIDO)
+            .max(20, MENSAJE_CANTIDAD_PEDIDO),
+        })
+      )
+      .min(1, MENSAJE_ITEMS_PEDIDO)
+      .max(20, MENSAJE_ITEMS_PEDIDO),
+  }),
+});
 
 /** Mutaciones implementadas. Las que todavía no tienen spec están en `pendientes.ts`. */
 export const Mutation: MutationResolvers = {
@@ -78,6 +103,25 @@ export const Mutation: MutationResolvers = {
     return conErroresDeDominio(() =>
       comentarios.publicar({ autor: usuario.username, texto, calificacion: puntaje })
     );
+  },
+
+  crearPedido: async (_padre, argumentos) => {
+    const entrada = entradaPedido.safeParse(argumentos);
+    if (!entrada.success) {
+      throw entradaInvalida(entrada.error.issues[0]?.message ?? MENSAJE_ITEMS_PEDIDO);
+    }
+
+    const { mesaId, items } = entrada.data.input;
+    const id = await conErroresDeDominio(() =>
+      pedidos.registrar(
+        mesaId ?? null,
+        items.map((item) => ({ productoId: Number(item.productoId), cantidad: item.cantidad }))
+      )
+    );
+
+    const fila = await pedidos.obtenerFila(id);
+    if (!fila) throw new Error('El pedido recién creado no se pudo leer.');
+    return fila;
   },
 
   /** Spec 008 (D5). Idempotente: con o sin sesión devuelve `true`. */

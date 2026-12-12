@@ -1,7 +1,18 @@
 import * as db from '../db';
 import { calcularPrecio } from '../catalogo';
 import { texto, entero, arrayNoVacio, idEntero, ErrorValidacion } from '../validacion';
-import type { Pedido, PedidoConItems, PedidoItem, Producto } from '../tipos';
+import type {
+  EstadoPedido,
+  ItemFila,
+  MesaFila,
+  Numerico,
+  Pedido,
+  PedidoConItems,
+  PedidoFila,
+  PedidoItem,
+  Producto,
+  ProductoConPrecio,
+} from '../tipos';
 
 /** Un renglón del pedido, tal como llega en el cuerpo de la petición. */
 export interface ItemPedido {
@@ -131,4 +142,117 @@ export async function cambiarEstado(id: Id, estado: string): Promise<Pedido | nu
     [estado, id]
   );
   return rows[0] || null;
+}
+
+const MENSAJE_MESA = 'La mesa indicada no existe.';
+const MENSAJE_PRODUCTO = 'El producto solicitado no existe.';
+const MENSAJE_REPETIDO = 'Cada producto puede aparecer una sola vez en el pedido.';
+const MENSAJE_ITEMS = 'El pedido debe tener entre 1 y 20 productos.';
+
+const ESTADO_PUBLICO: Record<string, EstadoPedido> = {
+  abierto: 'PENDIENTE',
+  preparando: 'EN_PREPARACION',
+  PENDIENTE: 'PENDIENTE',
+  EN_PREPARACION: 'EN_PREPARACION',
+  LISTO: 'LISTO',
+  ENTREGADO: 'ENTREGADO',
+  CANCELADO: 'CANCELADO',
+};
+
+/** Traduce los estados viejos del REST y valida los del enum (D3). */
+export function estadoPublico(valor: string): EstadoPedido {
+  const estado = ESTADO_PUBLICO[valor];
+  if (!estado) throw new Error('Estado de pedido desconocido.');
+  return estado;
+}
+
+/**
+ * Registra un pedido de GraphQL de forma atómica (D1, D2, FR-005).
+ * Valida mesa y productos contra la base; el total sale de `calcularPrecio()`.
+ */
+export async function registrar(mesaId: number | null, items: ItemPedido[]): Promise<number> {
+  if (items.length === 0) throw new ErrorValidacion(MENSAJE_ITEMS);
+
+  const ids = items.map((item) => item.productoId);
+  if (new Set(ids).size !== ids.length) throw new ErrorValidacion(MENSAJE_REPETIDO);
+
+  const { rows: productos } = await db.query<Producto>(
+    'SELECT * FROM productos WHERE id = ANY($1::int[])',
+    [ids]
+  );
+  const porId = new Map(productos.map((producto) => [producto.id, producto]));
+
+  const filas = items.map((item) => {
+    const producto = porId.get(item.productoId);
+    if (!producto || !producto.activo) throw new ErrorValidacion(MENSAJE_PRODUCTO);
+    return {
+      productoId: producto.id,
+      cantidad: item.cantidad,
+      precio: Math.round(calcularPrecio(producto)),
+    };
+  });
+
+  let mesa: MesaFila | null = null;
+  if (mesaId !== null) {
+    const { rows } = await db.query<MesaFila>('SELECT id, numero FROM mesas WHERE id = $1', [mesaId]);
+    mesa = rows[0] ?? null;
+    if (!mesa) throw new ErrorValidacion(MENSAJE_MESA);
+  }
+
+  const total = filas.reduce((acc, fila) => acc + fila.precio * fila.cantidad, 0);
+
+  const { rows } = await db.query<{ pedido_id: number }>(
+    `WITH nuevo AS (
+       INSERT INTO pedidos (mesa, mesa_id, estado, total)
+       VALUES ($1, $2, 'PENDIENTE', $3)
+       RETURNING id
+     )
+     INSERT INTO pedido_items (pedido_id, producto_id, cantidad, precio_unitario)
+     SELECT nuevo.id, x.producto_id, x.cantidad, x.precio
+       FROM nuevo, unnest($4::int[], $5::int[], $6::numeric[]) AS x(producto_id, cantidad, precio)
+     RETURNING pedido_id`,
+    [
+      mesa ? String(mesa.numero) : null,
+      mesa ? mesa.id : null,
+      total,
+      filas.map((fila) => fila.productoId),
+      filas.map((fila) => fila.cantidad),
+      filas.map((fila) => fila.precio),
+    ]
+  );
+
+  return rows[0].pedido_id;
+}
+
+/** Pedido con su mesa (LEFT JOIN), o `null` si no existe (D4). */
+export async function obtenerFila(id: Id): Promise<PedidoFila | null> {
+  const { rows } = await db.query<PedidoFila>(
+    `SELECT p.*, m.numero AS mesa_numero
+       FROM pedidos p
+       LEFT JOIN mesas m ON m.id = p.mesa_id
+      WHERE p.id = $1`,
+    [id]
+  );
+  return rows[0] ?? null;
+}
+
+type FilaItem = { pedido_id: number; cantidad: number; precio_unitario: Numerico } & Producto;
+
+/** Ítems con su producto en una sola consulta (D4/D5). */
+export async function itemsDe(pedidoId: Id): Promise<ItemFila[]> {
+  const { rows } = await db.query<FilaItem>(
+    `SELECT pi.pedido_id, pi.cantidad, pi.precio_unitario, pr.*
+       FROM pedido_items pi
+       JOIN productos pr ON pr.id = pi.producto_id
+      WHERE pi.pedido_id = $1
+      ORDER BY pi.id`,
+    [pedidoId]
+  );
+
+  return rows.map(({ pedido_id, cantidad, precio_unitario, ...producto }) => ({
+    pedido_id,
+    cantidad,
+    precio_unitario,
+    producto: { ...producto, precio: Math.round(calcularPrecio(producto)) } as ProductoConPrecio,
+  }));
 }

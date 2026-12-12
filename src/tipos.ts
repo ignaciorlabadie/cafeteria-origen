@@ -118,3 +118,24 @@ declare global {
     }
   }
 }
+
+export type EstadoPedido = 'PENDIENTE' | 'EN_PREPARACION' | 'LISTO' | 'ENTREGADO' | 'CANCELADO';
+
+export interface MesaFila {
+  id: number;
+  numero: number;
+}
+
+/** Fila de pedidos con el número de mesa (LEFT JOIN). */
+export interface PedidoFila extends Pedido {
+  mesa_id: number | null;
+  mesa_numero: number | null;
+}
+
+/** Ítem con la fila completa del producto, para resolver ItemPedido sin otra consulta. */
+export interface ItemFila {
+  pedido_id: number;
+  cantidad: number;
+  precio_unitario: Numerico;
+  producto: ProductoConPrecio;
+}
