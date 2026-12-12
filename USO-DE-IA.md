@@ -19,7 +19,8 @@ entradas, y al menos 2 sobre las fallas 25 a 32.
 | 7 | 07/12 | Ignacio · Claude Code | 013 (falla 27) | Expresión regular rota al generar código con un script |
 | 8 | 07/12 | Ignacio · Claude Code | 001 → 017 (fallas 5–7 y 31) | `formatError` dejaba pasar mensajes que repiten la entrada |
 | 9 | 11/12 | Ignacio · Claude Code | 023 (opcional) | Tests en rojo que no compilaban, y un amend que metió código en el commit del test |
-
+| 10 | 12/12 | Juan · OpenCode | 006 | `Mesa.ts` perdió el import de `MesaResolvers` al reemplazar imports |
+| 11 | 12/12 | Juan · OpenCode | 006 (SQLI-01) | `listarFilas` interpolaba el `WHERE` en SQL; lo detectó `check:security` |
 ---
 
 ## 1. Dependencia de test dentro de `src/`
@@ -165,6 +166,39 @@ entradas, y al menos 2 sobre las fallas 25 a 32.
   archivos de `src/test/`. Lección: el rojo también tiene que compilar, así que `tsc` va antes
   del commit del test. Y antes de un `--amend` hay que mirar qué hay en *staging*.
 
+## 10. `Mesa.ts` perdió el import de `MesaResolvers`
+
+- **Qué se pidió**: implementar `Mesa.pedidos` de la spec 006 con control de rol.
+- **Qué devolvió**: reemplazó las dos primeras líneas de `Mesa.ts` por los imports de
+  `pedidos.service` y `requiereRol`, pero la línea 2 era el
+  `import type { MesaResolvers } from '../generated/tipos';`, así que lo borró.
+- **Qué estaba mal**: `tsc --noEmit` no encontraba `MesaResolvers` y marcaba `mesa`, `estado` y
+  `contexto` como `any` implícitos. Vitest no chequea tipos, así que los tests podían pasar igual.
+- **Cómo se detectó**: `npm run typecheck` (TS2304 y TS7006/TS7031 en
+  `src/graphql/resolvers/Mesa.ts`).
+- **Cómo se corrigió**: se restauró el import de tipo y `npm run typecheck` volvió a pasar.
+  Lección: al reemplazar imports por líneas, revisar que no se pierdan los type imports que usa el
+  archivo.
+
+## 11. `listarFilas` interpolaba el `WHERE` en SQL
+
+- **Qué se pidió**: implementar `pedidos(mesaId, estado)` de la spec 006 con filtros opcionales y SQL
+  parametrizado.
+- **Qué devolvió**: armó las condiciones con `$1`/`$2` y después metió `WHERE ${where}` dentro del
+  template del `SELECT`. Los valores seguían yendo por parámetros.
+- **Qué estaba mal**: aunque los valores estaban parametrizados, el checklist `SQLI-01` prohíbe
+  cualquier `${...}` dentro de una consulta SQL. Además, la construcción dinámica del `WHERE` deja
+  la puerta abierta a que un cambio futuro termine concatenando entrada. Falló en
+  `src/services/pedidos.service.ts:264`.
+- **Cómo se detectó**: `npm run check:security` → `SQLI-01` en rojo (47/48).
+- **Cómo se corrigió**: se reemplazó el `WHERE` dinámico por uno estático con parámetros que aceptan
+  `NULL`:
+  ```sql
+  WHERE ($1::int IS NULL OR p.mesa_id = $1)
+    AND ($2::text[] IS NULL OR p.estado = ANY($2::text[]))
+  Se pasan [mesaId, estado === null ? null : internos(estado)]. check:security volvió a 48/48 y
+  los tests siguieron en verde. Lección: si el checklist prohíbe interpolación, no alcanza con
+  parametrizar los valores; la consulta tiene que quedar estática.
 ---
 
 ## Pendientes detectados (todavía sin entrada)
