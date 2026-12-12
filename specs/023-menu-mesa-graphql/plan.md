@@ -115,4 +115,4 @@ equivalentes GraphQL en el commit rojo. En los tests de componentes e integraci�
 
 - Si la 004 o la 005 cambian la forma de `Pedido`, se ajustan el esquema de la operación y sus fixtures.
 - Los E2E del TP3 (`menu-mesa/e2e/`) siguen apuntando al backend REST del TP3 hasta que se adapten
-  (tarea T020, bloqueada por la 004, la 005 y la 022). No corren en `npm test`.
+  en la 022, que define el entorno E2E (la T020 de esta spec se movió allá). No corren en `npm test`.
