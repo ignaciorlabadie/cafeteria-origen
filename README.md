@@ -21,6 +21,11 @@ cd cafeteria-origen
 docker compose up -d --build
 ```
 
+> **Si ya tenías la base de una versión anterior** (por ejemplo, antes de la spec 004):
+> `docker compose down -v` y volvé a levantar. Los scripts de `docker/initdb/` solo se
+> ejecutan con el volumen vacío, y la 004 agrega la tabla `mesas` y `pedidos.mesa_id`.
+
+
 | Qué | Dónde |
 |---|---|
 | Sitio web | http://localhost:8080 |
