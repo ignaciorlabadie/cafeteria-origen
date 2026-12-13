@@ -8,6 +8,7 @@ export const Mesa: MesaResolvers = {
   /** Spec 006 (D4): solo el personal ve los pedidos de una mesa (falla 30). */
   pedidos: (mesa, { estado }, contexto) => {
     requiereRol(contexto, 'barista', 'mozo', 'admin');
-    return pedidos.listarFilas({ mesaId: mesa.id, estado: estado ?? null });
+    const clave = `${mesa.id}|${estado ?? ''}`;
+    return contexto.loaders.pedidosPorMesa.load(clave);
   },
 };

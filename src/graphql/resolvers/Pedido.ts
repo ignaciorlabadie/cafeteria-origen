@@ -1,4 +1,4 @@
-import { estadoPublico, itemsDe } from '../../services/pedidos.service';
+import { estadoPublico } from '../../services/pedidos.service';
 import type { PedidoResolvers } from '../generated/tipos';
 
 export const Pedido: PedidoResolvers = {
@@ -8,7 +8,7 @@ export const Pedido: PedidoResolvers = {
     return { id: pedido.mesa_id, numero: pedido.mesa_numero };
   },
   estado: (pedido) => estadoPublico(pedido.estado),
-  items: (pedido) => itemsDe(pedido.id),
+  items: (pedido, _argumentos, contexto) => contexto.loaders.itemsPorPedido.load(pedido.id),
   total: (pedido) => Math.round(Number(pedido.total)),
   creadoEn: (pedido) => new Date(pedido.creado_en).toISOString(),
 };

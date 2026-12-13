@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 
 import { crearSesion, destruirSesion, obtenerSesion } from '../middleware/sesion';
 import type { UsuarioSesion } from '../tipos';
+import { crearLoaders, type Loaders } from './loaders';
 
 /**
  * Contexto de cada operación GraphQL (spec 001, plan.md · Modelo; spec 008, D1).
@@ -11,8 +12,6 @@ import type { UsuarioSesion } from '../tipos';
  * Los resolvers nunca reciben `req` ni `res` completos.
  */
 
-/** DataLoaders por petición. Los agrega la spec 010. */
-export type Loaders = Record<string, never>;
 
 /** Operaciones de sesión que los resolvers pueden pedir (spec 008, FR-006). */
 export interface ControlSesion {
@@ -46,6 +45,6 @@ export function crearContexto(req: Request, res: Response): Contexto {
         res.clearCookie('csrf', { path: '/' });
       },
     },
-    loaders: {},
+    loaders: crearLoaders(),
   };
 }

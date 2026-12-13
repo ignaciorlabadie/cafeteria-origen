@@ -12,7 +12,6 @@ import type {
   PedidoFila,
   PedidoItem,
   Producto,
-  ProductoConPrecio,
 } from '../tipos';
 
 /** Un renglón del pedido, tal como llega en el cuerpo de la petición. */
@@ -291,23 +290,45 @@ export async function cambiarEstadoValidado(
   );
 }
 
-type FilaItem = { pedido_id: number; cantidad: number; precio_unitario: Numerico } & Producto;
+type FilaItem = {
+  pedido_id: number;
+  producto_id: number;
+  cantidad: number;
+  precio_unitario: Numerico;
+};
 
-/** Ítems con su producto en una sola consulta (D4/D5). */
-export async function itemsDe(pedidoId: Id): Promise<ItemFila[]> {
+/** Ítems de varios pedidos en una sola consulta (spec 010, D2). */
+export async function itemsDePedidos(ids: readonly number[]): Promise<ItemFila[]> {
+  if (ids.length === 0) return [];
   const { rows } = await db.query<FilaItem>(
-    `SELECT pi.pedido_id, pi.cantidad, pi.precio_unitario, pr.*
-       FROM pedido_items pi
-       JOIN productos pr ON pr.id = pi.producto_id
-      WHERE pi.pedido_id = $1
-      ORDER BY pi.id`,
-    [pedidoId]
+    `SELECT pedido_id, producto_id, cantidad, precio_unitario
+       FROM pedido_items
+      WHERE pedido_id = ANY($1::int[])
+      ORDER BY pedido_id, id`,
+    [[...ids]]
   );
-
-  return rows.map(({ pedido_id, cantidad, precio_unitario, ...producto }) => ({
-    pedido_id,
-    cantidad,
-    precio_unitario,
-    producto: { ...producto, precio: Math.round(calcularPrecio(producto)) } as ProductoConPrecio,
+  return rows.map((fila) => ({
+    pedido_id: fila.pedido_id,
+    producto_id: fila.producto_id,
+    cantidad: fila.cantidad,
+    precio_unitario: fila.precio_unitario,
   }));
+}
+
+/** Pedidos de varias mesas para un estado (spec 010, D3). */
+export async function pedidosDeMesas(
+  mesaIds: readonly number[],
+  estado: EstadoPedido | null
+): Promise<PedidoFila[]> {
+  if (mesaIds.length === 0) return [];
+  const { rows } = await db.query<PedidoFila>(
+    `SELECT p.*, m.numero AS mesa_numero
+       FROM pedidos p
+       LEFT JOIN mesas m ON m.id = p.mesa_id
+      WHERE p.mesa_id = ANY($1::int[])
+        AND ($2::text[] IS NULL OR p.estado = ANY($2::text[]))
+      ORDER BY p.creado_en, p.id`,
+    [[...mesaIds], estado === null ? null : internos(estado)]
+  );
+  return rows;
 }
