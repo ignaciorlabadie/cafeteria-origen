@@ -229,6 +229,27 @@ entradas, y al menos 2 sobre las fallas 25 a 32.
 - **Cómo se corrigió**: siguiendo AGENTS.md, primero `spec: 019 corregir CA-9` (prohíbe `/api`) y
   recién después el test; el rojo quedó en 21/21. Lección: confirmar que **cada** test del rojo
   falla, no solo que la suite falla.
+
+## 14. El resolver pasó al loader pero quedó un import muerto (`itemsDe`)
+
+- **Qué se pidió**: en la 010, cambiar `Pedido.items` para que use
+  `contexto.loaders.itemsPorPedido` y reemplazar `itemsDe()` de `pedidos.service.ts` por las
+  funciones de lote `itemsDePedidos()` y `pedidosDeMesas()`.
+- **Qué devolvió**: actualizó el resolver de `Pedido.items` y borró `itemsDe()` del servicio, pero
+  dejó `itemsDe` en el `import` de `src/graphql/resolvers/Pedido.ts:1`
+  (`import { estadoPublico, itemsDe } ...`).
+- **Qué estaba mal**: `itemsDe` ya no se exporta, así que `tsc` falla con
+  `TS2305: Module '"../../services/pedidos.service"' has no exported member 'itemsDe'`. Los tests
+  no lo detectaban porque Vitest/esbuild transpila sin chequear tipos: la suite daba 194/194 en
+  verde con el error de compilación presente.
+- **Cómo se detectó**: `npm run typecheck` en el paso de verificación del verde (TS2305 en
+  `src/graphql/resolvers/Pedido.ts:1`).
+- **Cómo se corrigió**: se quitó `itemsDe` del import (queda solo `estadoPublico`); el cambio quedó
+  dentro del commit `feat: 010 dataloader (verde)`. `npm run typecheck`, `npm run test:seguridad`,
+  `npm run check:security` y `npm test` (194/194) en verde.
+- **Lección**: los tests no prueban que compile. Al reemplazar o borrar una función hay que buscar
+  todos sus usos (`grep`) y correr `npm run typecheck` antes de dar el verde; el runner transpila
+  sin validar tipos.  
 ---
 
 ## Pendientes detectados (todavía sin entrada)

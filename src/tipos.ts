@@ -132,10 +132,10 @@ export interface PedidoFila extends Pedido {
   mesa_numero: number | null;
 }
 
-/** Ítem con la fila completa del producto, para resolver ItemPedido sin otra consulta. */
+/** Ítem de un pedido; el producto lo resuelve el DataLoader (spec 010, D4). */
 export interface ItemFila {
   pedido_id: number;
+  producto_id: number;
   cantidad: number;
   precio_unitario: Numerico;
-  producto: ProductoConPrecio;
 }

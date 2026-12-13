@@ -4,6 +4,7 @@ import type { ExecutionResult } from 'graphql';
 import type { Contexto, ControlSesion } from '../../src/graphql/contexto';
 import { crearServidorGraphQL, type OpcionesServidor } from '../../src/graphql/servidor';
 import type { UsuarioSesion } from '../../src/tipos';
+import { crearLoaders } from '../../src/graphql/loaders';
 
 /**
  * Arnés para probar resolvers sin HTTP (spec 001, D9).
@@ -61,7 +62,7 @@ export function contextoDe(perfil: Perfil, opciones: OpcionesContexto = {}): Con
     usuario: perfil === 'anonimo' ? null : USUARIOS_DE_PRUEBA[perfil],
     ip: opciones.ip ?? '127.0.0.1',
     sesion: sesionSimulada(),
-    loaders: {},
+    loaders: crearLoaders(),
   };
 }
 

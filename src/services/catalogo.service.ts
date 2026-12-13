@@ -79,6 +79,19 @@ export async function obtener(id: Id): Promise<ProductoConPrecio | null> {
   return { ...rows[0], precio: calcularPrecio(rows[0]) };
 }
 
+/**
+ * Productos por lote para el DataLoader (spec 010, D1).
+ * Sin filtro `activo`: un ítem viejo puede apuntar a un producto desactivado.
+ */
+export async function productosPorIds(ids: readonly number[]): Promise<ProductoConPrecio[]> {
+  if (ids.length === 0) return [];
+  const { rows } = await db.query<Producto>(
+    'SELECT * FROM productos WHERE id = ANY($1::int[])',
+    [[...ids]]
+  );
+  return rows.map((p) => ({ ...p, precio: Math.round(calcularPrecio(p)) }));
+}
+
 /** Crea un producto nuevo. */
 export async function crear(datos: DatosProductoEntrada): Promise<Producto> {
   const { rows } = await db.query<Producto>(

@@ -48,6 +48,18 @@ envía el pedido (`POST /api/pedidos` → 201, `app.js:64`). Con GraphQL, `csrfP
 | Sitio del cliente: carga del menú | | | | |
 | Sitio del cliente: enviar pedido | | | | |
 
+#### Consultas SQL: cola con ítems y productos (N+1 vs DataLoader)
+
+| Escenario | Sin loaders | Con loaders |
+|---|---|---|
+| `pedidos { … items { producto } }` con 2 pedidos | 1 + 2 = 3 | 3 |
+| `pedidos { … items { producto } }` con 20 pedidos | 1 + 20 = 21 | 3 |
+| `pedidos { mesa { pedidos(estado: PENDIENTE) } }` con 20 pedidos de 5 mesas | 1 + 20 = 21 | 2 |
+
+Con DataLoader, la cantidad de consultas no depende de N: `pedidos` (1), ítems de todos
+los pedidos (1) y productos de todos los ítems (1). Para `Mesa.pedidos` alcanza con la
+raíz (1) y una consulta agrupada por estado (1).
+
 ## Temas a desarrollar (después de la migración)
 
 - **Caché HTTP:** con REST, los `GET` se pueden cachear por URL. Con GraphQL todo es `POST /graphql` y se
