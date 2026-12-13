@@ -3,7 +3,7 @@
 > Único lugar para saber en qué fase está el trabajo y qué sigue.
 > Si una tarea no está en `specs/NNN-nombre/spec.md`, no se implementa.
 >
-> Entrega: **21/12/2026** · Herramienta SDD: **Spec-Kit** · Última actualización: 12/12/2026
+> Entrega: **21/12/2026** · Herramienta SDD: **Spec-Kit** · Última actualización: 13/12/2026
 
 ## Cómo trabaja el equipo
 
@@ -45,7 +45,7 @@ El 12/12 Ignacio tomó la 019 (cliente `graphql.js`) para destrabar la 020, la 0
 |---|---|---|---|
 | 0 · Infraestructura | 07–09/12 | Spec-Kit, AGENTS.md, deps, Vitest + PGlite, contador de queries, CI sin Docker | ✅ Mergeada (PR #17) |
 | 1 · Esquema base | 09–10/12 | SDL, codegen, contexto, errores, `formatError`, `/graphql` montado | ✅ Mergeada (#18 spec, #19 implementación) |
-| 2 · Funcionalidades | 10–15/12 | Specs 002–010 | 🚧 002 a 009 mergeadas; falta 010 |
+| 2 · Funcionalidades | 10–15/12 | Specs 002–010 | ✅ 002 a 010 mergeadas |
 | 3 · Seguridad GraphQL | 14–17/12 | Fallas 25–32 (specs 011–018) + batería TP4 migrada | 🚧 6 de 8 mergeadas (#22–#27, #31); 016 con spec aprobada (#32); 014 sin spec |
 | 4 · Front | 15–18/12 | `graphql.js`, `barra.html`, admin, E2E Playwright | 🚧 019 mergeada (#42 spec, #43 implementación); spec 020 aprobada (#33), ya desbloqueada; 021 y 022 sin spec; 023 (opcional) mergeada (#36) |
 | 5 · Cierre | 18–21/12 | Documentación, bitácora, sesiones, video, `dev` → `main` | ⬜ |
@@ -81,7 +81,7 @@ El 12/12 Ignacio tomó la 019 (cliente `graphql.js`) para destrabar la 020, la 0
 | 007-resenas | `resenas`, `crearResena` (sesión, 1–500, puntaje 1–5) | ✅ Mergeada (#30) | Ramiro |
 | 008-sesion | `login`, `logout`, `yo`, mismo mensaje de error, rate limit por intento | ✅ Mergeada | Ramiro |
 | 009-administracion | `usuarios`, `cambiarRol` (no a sí mismo), `reportePorOrigen`, `probarConexion` | ✅ Mergeada | Ramiro |
-| 010-dataloader | `loaders.ts` + test que cuenta SQL (20 pedidos con productos y mesas) | ⬜ Spec aprobada (#20) | Juan |
+| 010-dataloader | `loaders.ts` + test que cuenta SQL (20 pedidos con productos y mesas) | ✅ Mergeada (PR #47) | Juan |
 
 **Orden de implementación** (por dependencias): 002 → 003 → 004 → 005 y 006 → 010. La 007, la 008 y la 009 dependen solo de la 001 y pueden ir en paralelo desde el principio. Cada dueño implementa la suya (rojo → verde) con su agente.
 
