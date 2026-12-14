@@ -1,291 +1,515 @@
-# ☕ Cafetería Origen — proyecto didáctico de Ciberseguridad
+# ☕ Cafetería Origen — de REST a GraphQL
 
-> Sitio web + API de una cafetería de especialidad **deliberadamente vulnerable**,
-> para el práctico de **Redes y Seguridad (Programación IV)**.
+> Trabajo práctico final de **Programación IV** (TUP · UTN FRBB).
 >
-> La historia es la de **Valentina**, que abrió una cafetería de especialidad y
-> necesita ordenar los pedidos que hoy anota en un cuaderno.
+> Migramos la API REST de la cafetería de Valentina (ya asegurada en el TP4) a **GraphQL**,
+> conservando las 24 correcciones de seguridad del TP4 y corrigiendo las fallas nuevas **25 a 32**
+> propias de GraphQL. Todo el desarrollo siguió **SDD → TDD** con agentes de IA.
 
-El proyecto **funciona**: la web anda, la API responde, los pedidos se calculan
-y los tests pasan. Sobre esa base hay **fallas de seguridad reales** (OWASP Top 10)
-que los alumnos tienen que encontrar, observar, explicar y corregir.
+| | |
+|---|---|
+| 🎥 **Video** | **[Ver el video (Google Drive)](https://drive.google.com/file/d/1S55PiJvHwPLAW-3GIN1j7SCp4HA7RlfR/view?usp=sharing)** |
+| 📐 **Herramienta SDD** | **Spec-Kit** (en todo el TP) — una spec por funcionalidad en [`specs/`](specs/) |
+| 🤖 **Agentes** | Claude Code y OpenCode, con las mismas reglas |
+| 📋 **Reglas del agente** | [`AGENTS.md`](AGENTS.md) (y [`CLAUDE.md`](CLAUDE.md), que lo incluye) |
+| 🗺️ **Estado del trabajo** | [`ROADMAP.md`](ROADMAP.md) |
+| 🔐 **Fallas 25–32** | [`SEGURIDAD-GRAPHQL.md`](SEGURIDAD-GRAPHQL.md) |
+| ⚖️ **Qué ganamos y qué perdimos** | [`REST-VS-GRAPHQL.md`](REST-VS-GRAPHQL.md) |
+| 🧠 **Bitácora de IA** | [`USO-DE-IA.md`](USO-DE-IA.md) · sesiones exportadas en [`docs/sesiones/`](docs/sesiones/) |
+| 🛡️ **Fallas 1–24 (TP4)** | [`INFORME.md`](INFORME.md) |
+
+**Integrantes:** Ignacio Ramirez Labadie · Ramiro Stallone · Juan Foricher Castellón · Emmanuel Adrián Franco.
 
 ---
 
-## 1. Levantar el proyecto
+## Índice
 
-Requisitos: **Docker Desktop** (o Docker Engine + Compose v2).
+1. [Stack](#1-stack)
+2. [Levantar el proyecto](#2-levantar-el-proyecto)
+3. [Tests por nivel](#3-tests-por-nivel)
+4. [Esquema final](#4-esquema-final)
+5. [Ejemplo de cada operación](#5-ejemplo-de-cada-operación)
+6. [Errores](#6-errores)
+7. [Límites de seguridad GraphQL](#7-límites-de-seguridad-graphql-fallas-2532)
+8. [Cómo trabajamos: SDD → TDD con agente](#8-cómo-trabajamos-sdd--tdd-con-agente)
+9. [Estructura del repositorio](#9-estructura-del-repositorio)
+
+---
+
+## 1. Stack
+
+- **Node.js 22**, TypeScript (`strict`, sin `any`), Express 4.
+- **Apollo Server 4** (`@apollo/server` con `expressMiddleware`) y `graphql` 16, en `POST /graphql`.
+- **PostgreSQL 16** en Docker; **PGlite** en memoria para los tests (no hace falta Docker para testear).
+- **Zod** (validación de entrada), **DataLoader** (sin N+1), **GraphQL Code Generator** (tipos desde el SDL).
+- Tests: **Vitest**, **Supertest**, **Playwright**.
+
+---
+
+## 2. Levantar el proyecto
+
+### Con Docker (app + base de datos)
+
+Requisito: Docker Desktop (o Docker Engine + Compose v2).
 
 ```bash
-cd cafeteria-origen
 docker compose up -d --build
 ```
 
-> **Si ya tenías la base de una versión anterior** (por ejemplo, antes de la spec 004):
-> `docker compose down -v` y volvé a levantar. Los scripts de `docker/initdb/` solo se
-> ejecutan con el volumen vacío, y la 004 agrega la tabla `mesas` y `pedidos.mesa_id`.
-
-
 | Qué | Dónde |
 |---|---|
-| Sitio web | http://localhost:8080 |
+| Sitio web (menú, pedidos, reseñas) | http://localhost:8080 |
 | Panel de administración | http://localhost:8080/admin.html |
-| API | http://localhost:8080/api |
+| API GraphQL | `POST` http://localhost:8080/graphql |
 | Healthcheck | http://localhost:8080/api/salud |
 
-> **Si el puerto 8080 está ocupado** (es muy común en máquinas con varios
-> proyectos): `export APP_PORT=8090` (Linux/macOS) o `$env:APP_PORT=8090`
-> (PowerShell) antes de `docker compose up -d`.
-
-Otros comandos:
+> **Puerto 8080 ocupado:** `export APP_PORT=8090` (Linux/macOS) o `$env:APP_PORT=8090` (PowerShell)
+> antes de `docker compose up -d`.
+>
+> **Base de una versión anterior:** `docker compose down -v` y volver a levantar. Los scripts de
+> `docker/initdb/` solo corren con el volumen vacío.
 
 ```bash
 docker compose ps              # estado de los contenedores
 docker compose logs -f app     # logs de la aplicación
-docker compose restart app     # reiniciar tras editar código
-docker compose down            # bajar los contenedores
-docker compose down -v         # bajar TODO y borrar la base (volumen)
+docker compose restart app     # reiniciar tras editar código (src/ está montado desde el host)
+docker compose down -v         # bajar todo y borrar la base
 ```
 
-### Editar código
-
-El código está **montado desde el host** (`./src`, `./tests`, `./scripts`), así que
-se edita con el IDE y el contenedor toma los cambios al reiniciar:
+### Sin Docker (solo para desarrollar y testear)
 
 ```bash
-docker compose restart app
+npm ci
+npm run codegen      # genera src/graphql/generated/ desde schema.graphql
+npm run typecheck
 ```
 
-### Correr los tests
+### Usuarios de prueba
 
-Hay **dos baterías**, y conviene entender la diferencia:
+Las contraseñas se guardan **hasheadas con bcrypt**; estos valores de demostración se inyectan por
+variables de entorno en `docker-compose.yml` (`SEED_*_PASSWORD`). Si una variable no está definida, la
+semilla genera una contraseña aleatoria y la muestra en el log de arranque.
 
-| Comando | Qué mide | Al empezar | Al terminar |
-|---|---|---|---|
-| `npm test` | **Funcional**: el negocio (catálogo, pedidos, login, reportes, GraphQL) | ✔ en verde | ✔ en verde |
-| `npm run test:seguridad` | **Seguridad**: comprueba que las fallas estén corregidas | ✘ en rojo | ✔ en verde |
-| `npm run test:e2e` | **E2E (Playwright)**: recorridos contra la API real sin Docker | — | ✔ en verde |
-| `npm run test:e2e:menu-mesa` | **E2E menú de mesa**: contra el servidor E2E de la raíz | — | ✔ en verde |
-| `npm run test:todo` | Las dos juntas | — | — |
-
-```bash
-npm test                              # tests funcionales (sin Docker, PGlite)
-npm run test:seguridad                # batería de seguridad
-npm run test:e2e                      # E2E con Playwright (levanta el servidor E2E)
-npm run test:e2e:menu-mesa            # E2E del menú de mesa React
-npm run test:todo                     # todo junto
-```
-
-> **La batería funcional** describe el comportamiento del negocio. Debe quedar
-> **en verde antes de las correcciones y en verde después** (los helpers ya
-> buscan el token anti-CSRF si existe, así que el token no los rompe).
->
-> **La batería de seguridad** (`tests/seguridad*.test.ts`) es la que comprueba que
-> las vulnerabilidades estén **solucionadas**: al principio falla casi entera,
-> porque el proyecto es vulnerable a propósito. Cada test que falla dice **qué
-> corregir y en qué archivo**. Es la **rúbrica automática** del práctico.
-
-### Correr la checklist de seguridad
-
-```bash
-docker compose exec app npm run check:security
-```
-
-Devuelve **1** mientras queden controles críticos sin cubrir. Es el **análisis
-estático** que complementa a la batería: mira el código, no ejecuta ataques.
-El objetivo es que termine en `✔` sin que se rompan los tests.
-
----
-
-### Tests E2E (Playwright)
-
-Los E2E corren **sin Docker**: Playwright levanta el servidor real de la app
-(`src/app.ts`, el mismo Express con `/graphql`) con `NODE_ENV=test` y una base
-PGlite en memoria creada desde `docker/initdb/01-esquema.sql`, igual que
-`npm test`. Antes de cada test se ejecutan `resetear` y `sembrar` por
-`POST /graphql`, con el token CSRF del TP4.
-
-Requisito previo: instalar el navegador de Playwright una sola vez:
-
-```bash
-npx playwright install chromium
-```
-
-Luego:
-
-```bash
-npm run test:e2e            # recorridos de la raíz (cliente + barista + 019 + 020)
-npm run test:e2e:menu-mesa  # menú de mesa React (023)
-```
-
-Los recorridos de la raíz cubren:
-
-- **Entorno reproducible**: `/api/salud` responde 200, cada test arranca con
-  la base limpia, el servidor se niega a arrancar si `NODE_ENV !== test`.
-- **Cliente envía un pedido**: agrega productos al carrito, escribe la mesa,
-  envía, ve el feedback con el total y el carrito queda vacío. Verifica que
-  hay exactamente un `POST /graphql` con `CrearPedido` y los valores en
-  `variables`, y que el catálogo llega en un `POST /graphql` sin `gramosCafe`.
-- **Barista ve la cola y la pasa a LISTO**: desde otro contexto de navegador,
-  inicia sesión, abre `/barra.html`, ve el pedido, avanza su estado y verifica
-  que `pedido(id)` responde `LISTO`.
-- **Tests heredados de la 019**: mesa inexistente, login con el mismo mensaje
-  para usuario o contraseña, reseña con HTML se ve como texto literal.
-- **Tests heredados de la 020**: anónimo y cliente no ven la cola, el mozo ve
-  la cola sin botones de avance, transición inválida muestra `BAD_USER_INPUT`,
-  refresco cada 10 s.
-
-Los tests E2E del menú de mesa (023) corren contra el mismo servidor E2E de
-la raíz, con `resetear` y `sembrar` por `POST /graphql`.
-
----
-
-## 2. Usuarios de prueba
-
-| Usuario | Contraseña | Rol | Qué sirve para |
-|---|---|---|---|
-| `admin` | `admin` | admin | Credencial **por defecto** (falla de configuración) |
-| `valentina` | `origen2024` | admin | La dueña del negocio |
-| `barista` | `cafe123` | barista | Usuario legítimo no administrador |
-| `mozo` | `mozo123` | mozo | Personal de sala |
-| `cliente` | `cliente` | cliente | Para probar la **escalada de privilegios** |
-
-Las contraseñas están en **texto plano** en la base (falla intencional).
-
----
-
-## 3. Estructura
-
-```
-cafeteria-origen/
-├── docker-compose.yml          # app + base de datos, red propia (10.89.0.0/24)
-├── Dockerfile
-├── tsconfig.json               # configuración de TypeScript
-├── docker/initdb/              # esquema SQL + usuario de mínimos privilegios
-├── src/
-│   ├── server.ts               # arranque
-│   ├── app.ts                  # Express, middlewares, rutas
-│   ├── config.ts               # configuración  ← secretos hardcodeados (falla)
-│   ├── db.ts                   # pool de PostgreSQL
-│   ├── catalogo.ts             # catálogo y cálculo de precios
-│   ├── inicializar.ts          # carga inicial de datos
-│   ├── tipos.ts                # tipos compartidos (filas de la base, sesión)
-│   ├── middleware/             # sesión, auth, errores
-│   ├── services/               # lógica de negocio
-│   ├── graphql/                # esquema, resolvers, seguridad, contexto, loaders
-│   ├── routes/
-│   │   └── admin.routes.ts     # única ruta REST que queda: POST /api/admin/imagenes
-│   └── public/                 # el sitio web (HTML + CSS + JS)
-├── scripts/
-│   ├── servidor-e2e.ts         # servidor E2E (NODE_ENV=test, PGlite en memoria)
-│   └── check-security.ts       # checklist de seguridad (npm run check:security)
-├── e2e/                        # tests E2E con Playwright (npm run test:e2e)
-│   ├── credenciales.ts
-│   ├── helpers.ts
-│   ├── entorno.spec.ts         # CA-1 a CA-3
-│   ├── pedido-cliente.spec.ts  # CA-4 a CA-6, 019 CA-12
-│   ├── sitio.spec.ts           # 019 CA-11, CA-13, CA-14
-│   └── barra.spec.ts           # CA-7, CA-8, 020 CA-3 a CA-8 (fixme hasta la 020)
-├── menu-mesa/                  # menú de mesa React (023)
-│   ├── e2e/
-│   │   ├── helpers.ts
-│   │   ├── menu.spec.ts
-│   │   ├── mobile.spec.ts
-│   │   ├── pedido.spec.ts
-│   │   └── peticiones.spec.ts  # CA-10
-│   └── playwright.config.ts
-├── tests/                      # tests funcionales (npm test)
-│   ├── seguridad.test.ts            # batería de seguridad (npm run test:seguridad)
-│   ├── seguridad-login.test.ts      # (aislada: usa el rate limiter)
-│   └── seguridad-fuerza-bruta.test.ts
-└── specs/                      # especificaciones SDD (una por funcionalidad)
-```
-
----
-
-## 4. API
-
-| Método | Ruta | Descripción |
+| Usuario | Contraseña | Rol |
 |---|---|---|
-| Método | Ruta | Descripción |
+| `valentina` | `origen2024` | `ADMIN` |
+| `admin` | `admin` | `ADMIN` |
+| `barista` | `cafe123` | `BARISTA` |
+| `mozo` | `mozo123` | `MOZO` |
+| `cliente` | `cliente` | `CLIENTE` |
+
+---
+
+## 3. Tests por nivel
+
+Ninguna batería de Vitest necesita Docker: cada una crea una base **PGlite en memoria** desde
+`docker/initdb/01-esquema.sql`.
+
+| Nivel | Comando | Qué cubre |
 |---|---|---|
-| POST | `/graphql` | Toda la API GraphQL: consultas y mutaciones con operaciones con nombre y valores en `variables` |
-| GET | `/api/salud` | Healthcheck (Docker) |
-| GET | `/api/csrf-token` | Token anti-CSRF del TP4 (double-submit) |
-| POST | `/api/admin/imagenes` | Subida de imágenes del panel (única ruta REST que queda) |
+| Unitarios + integración GraphQL | `npm test` | Reglas de negocio (`calcularPrecio()`, máquina de estados), cada query/mutation con `executeOperation`, errores con `extensions.code`, sesión por HTTP, DataLoader (cuenta las consultas SQL) y el cliente del front |
+| Seguridad | `npm run test:seguridad` | Batería del TP4 migrada a `/graphql` (fallas 1–24) + fallas 25–32 (introspección, alias, profundidad, costo, batching, sugerencias, tamaño) |
+| Análisis estático | `npm run check:security` | Checklist sobre el código: sale con 1 si falta algún control crítico |
+| E2E (Playwright) | `npm run test:e2e` | Recorridos en el navegador contra el servidor real (`NODE_ENV=test`, PGlite): cliente arma y envía un pedido, login, reseñas, barra |
+| E2E menú de mesa | `npm run test:e2e:menu-mesa` | Menú de mesa React (`menu-mesa/`) contra el mismo servidor E2E |
+| Todo Vitest | `npm run test:todo` | Todas las baterías de Vitest juntas |
+
+```bash
+npm test
+npm run test:seguridad
+npm run check:security
+npx playwright install chromium   # una sola vez, antes del primer E2E
+npm run test:e2e
+npm run test:e2e:menu-mesa
+```
+
+Cada test nombra el criterio de aceptación que cubre, por ejemplo
+`CA-3: rechaza cantidad 0 con BAD_USER_INPUT`, así que se puede ir de la spec al test y del test a la spec.
+
+El **CI** (`.github/workflows/`) corre en cada PR a `dev` y `main`: codegen sin diferencias,
+typecheck, `npm test`, `npm run test:seguridad` y `npm run check:security`.
+
+---
+
+## 4. Esquema final
+
+Fuente única de verdad: [`src/graphql/schema.graphql`](src/graphql/schema.graphql). Los tipos de
+TypeScript se generan desde ahí con `npm run codegen` (no se editan a mano).
+
+```graphql
+enum TipoProducto { EXPRESO FILTRADO PASTELERIA }
+enum EstadoPedido { PENDIENTE EN_PREPARACION LISTO ENTREGADO CANCELADO }
+enum Rol { ADMIN BARISTA MOZO CLIENTE }
+
+type Variedad { nombre: String!  descripcion: String! }
+
+type Producto {
+  id: ID!
+  tipo: TipoProducto!
+  nombre: String!
+  tamanio: String
+  gramosCafe: Int
+  variedad: Variedad
+  precio: Int!            # resultado de calcularPrecio(), en pesos
+}
+
+type ItemPedido { producto: Producto!  cantidad: Int!  subtotal: Int! }
+
+type Mesa {
+  id: ID!
+  numero: Int!
+  pedidos(estado: EstadoPedido, limit: Int, offset: Int): [Pedido!]!
+}
+
+type Pedido {
+  id: ID!
+  mesa: Mesa              # null = para retirar en la barra
+  estado: EstadoPedido!
+  items: [ItemPedido!]!
+  total: Int!
+  creadoEn: String!       # ISO 8601
+}
+
+type Resena { id: ID!  autor: String!  texto: String!  puntaje: Int!  creadaEn: String! }
+type Usuario { id: ID!  usuario: String!  rol: Rol! }
+type ReporteOrigen { origen: String!  unidades: Int!  facturado: Int! }
+
+input FiltroProductos { tipo: TipoProducto  origen: String  texto: String  precioMax: Int }
+input ItemPedidoInput { productoId: ID!  cantidad: Int! }
+input NuevoPedidoInput { mesaId: Int  items: [ItemPedidoInput!]! }
+
+type Query {
+  productos(filtro: FiltroProductos, limit: Int, offset: Int): [Producto!]!
+  producto(id: ID!): Producto
+  pedido(id: ID!): Pedido
+  pedidos(mesaId: Int, estado: EstadoPedido, limit: Int, offset: Int): [Pedido!]!   # BARISTA, MOZO, ADMIN
+  resenas(limit: Int, offset: Int): [Resena!]!
+  reportePorOrigen(desde: String, hasta: String): [ReporteOrigen!]!    # ADMIN
+  usuarios(limit: Int, offset: Int): [Usuario!]!                                   # ADMIN
+  yo: Usuario
+}
+
+type Mutation {
+  login(usuario: String!, contrasena: String!): Usuario!
+  logout: Boolean!
+  crearPedido(input: NuevoPedidoInput!): Pedido!
+  cambiarEstadoPedido(id: ID!, estado: EstadoPedido!): Pedido!         # BARISTA, ADMIN
+  crearResena(texto: String!, puntaje: Int!): Resena!                  # usuario logueado
+  cambiarRol(usuarioId: ID!, rol: Rol!): Usuario!                      # ADMIN
+  probarConexion(host: String!): Boolean!                              # ADMIN
+}
+```
 
 ### Reglas de negocio
 
-`total de un pedido = Σ (calcularPrecio(producto) × cantidad)`
-`calcularPrecio = gramos × precioPorGramo + precioBase`
-
-Precio por gramo: Brasil 140 · Colombia 180 · Etiopía 240.
-Precio base: espresso 2500 · filtrado 3200 · muffin 2500 · torta 4200.
-
-El catálogo son **20 productos**: 9 espressos + 9 filtrados + 2 de pastelería.
-
----
-
-## 5. Las fallas que hay que encontrar
-
-Están alineadas con las planillas de seguridad del apunte y con OWASP Top 10.
-La tabla es un resumen; el **inventario detallado con archivo y línea** está en
-[`VULNERABILIDADES.md`](VULNERABILIDADES.md).
-
-| # | Falla | Dónde | Control del checklist |
-|---|---|---|---|
-| 1 | **Inyección SQL** en el login | `services/usuarios.service.ts` | SQLI-01/02 |
-| 2 | **Inyección SQL** en los filtros del catálogo | `services/catalogo.service.ts` | SQLI-01/02 |
-| 3 | **Inyección SQL** en el filtro por mesa | `services/pedidos.service.ts` | SQLI-01/02 |
-| 4 | **Inyección SQL** en el reporte por origen | `services/reportes.service.ts` | SQLI-01/02 |
-| 5 | **XSS reflejado** en el buscador y en los mensajes de error | `public/js/app.js`, `routes/` | XSS-01/02 |
-| 6 | **XSS almacenado** en las reseñas | `public/js/app.js` | XSS-01/02 |
-| 7 | **XSS de DOM** en el panel | `public/js/admin.js` | XSS-01 |
-| 8 | **CSRF** en todos los formularios que cambian estado | `routes/` | CSRF-01/02 |
-| 9 | **Validación débil**: cantidades negativas, sin límites | `services/pedidos.service.ts` | VAL-01/02/03 |
-| 10 | **Subida de archivos sin restricciones** (ni extensión, ni MIME, ni tamaño) | `routes/admin.routes.ts` | VAL-04/05 |
-| 11 | **Contraseñas en texto plano** | `services/usuarios.service.ts`, `inicializar.ts` | AUTH-01/02/03 |
-| 12 | **Sin protección contra fuerza bruta** | `routes/auth.routes.ts` | AUTH-04 |
-| 13 | **Cookie de sesión sin HttpOnly/Secure/SameSite** | `middleware/sesion.ts` | AUTH-05/06 |
-| 14 | **ID de sesión predecible** (contador) | `middleware/sesion.ts` | AUTH-07/08 |
-| 15 | **Sesiones que nunca expiran** | `middleware/sesion.ts` | AUTH-09/10 |
-| 16 | **Logout que no invalida la sesión en el servidor** | `routes/auth.routes.ts` | AUTH-11 |
-| 17 | **Enumeración de usuarios** en el login | `routes/auth.routes.ts` | AUTH-12 |
-| 18 | **Autorización ausente**: cualquier usuario entra al panel | `routes/admin.routes.ts` | AUTH-14 |
-| 19 | **Escalada de privilegios**: cualquiera se cambia el rol a admin | `routes/admin.routes.ts` | AUTH-15 |
-| 20 | **Inyección de comandos** en "probar conexión" | `routes/admin.routes.ts` | CMD-01/02/03 |
-| 21 | **Exposición de secretos** por `/api/_diagnostico` | `routes/debug.routes.ts` | CFG-03/04 |
-| 22 | **Stack traces al cliente** | `middleware/errores.ts` | VAL-06 |
-| 23 | **Sin cabeceras de seguridad** (helmet, CSP) | `app.ts` | XSS-03 / CFG-01 |
-| 24 | **Base de datos sin contraseña y con el superusuario** | `docker-compose.yml` | SQLI-03/05 |
-
-Los detalle de cada falla, cómo observarlas **sin automatizar** y cómo
-corregirlas están en:
-
-- **[`VULNERABILIDADES.md`](VULNERABILIDADES.md)** — **catálogo completo** con la
-  ubicación exacta (archivo y línea) de las 28 fallas, por qué ocurre cada una,
-  cómo se observa a mano y qué control del checklist cubre.
-- **[`GUIA-PRACTICA.md`](GUIA-PRACTICA.md)** — para los alumnos.
-
-
-Cada falla de la tabla tiene además **un test que la detecta** en
-`npm run test:seguridad`. El mapeo falla → test está en
-[`VULNERABILIDADES.md`](VULNERABILIDADES.md) (columna *Test que la detecta*).
+- `precio = gramosCafe × precioPorGramo(origen) + precioBase(tipo)`, calculado **solo** en `calcularPrecio()` (`src/catalogo.ts`).
+  Por gramo: Brasil 140 · Colombia 180 · Etiopía 240. Base: expreso 2500 · filtrado 3200 · muffin 2500 · torta 4200.
+- `subtotal = precio × cantidad` y `total = Σ subtotal`: los calcula la API, nunca el front.
+- Un pedido tiene entre 1 y 20 ítems, cada uno con cantidad entre 1 y 20, y nace `PENDIENTE`.
+- Estados: `PENDIENTE → EN_PREPARACION → LISTO → ENTREGADO`; `CANCELADO` solo desde `PENDIENTE`.
+- Las reseñas exigen sesión, texto de 1 a 500 caracteres y puntaje de 1 a 5; el autor sale de la sesión.
+- Un admin no puede cambiarse el rol a sí mismo.
 
 ---
 
-## 6. Reglas de la práctica
+## 5. Ejemplo de cada operación
 
-El apunte es explícito: **se observa y se defiende, no se automatiza**.
+Todas las operaciones van por `POST /graphql`, **con nombre** y con los valores del usuario **en
+`variables`** (nunca interpolados en el texto de la consulta). Ejemplo con `curl` de una consulta anónima:
 
-- Todo se hace **contra la instalación local** (`localhost`). Nunca contra sistemas ajenos.
-- **No se escriben scripts que automatiquen ataques** (ni de fuerza bruta, ni de CSRF).
-  La observación es manual, desde la interfaz.
-- Cada práctica va acompañada de una **reflexión**: ¿qué habría que cambiar en un
-  proyecto real para que esto no pasara?
+```bash
+curl -s http://localhost:8080/graphql \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"query Menu($filtro: FiltroProductos) { productos(filtro: $filtro, limit: 5) { nombre precio } }","variables":{"filtro":{"tipo":"EXPRESO"}}}'
+```
+
+> **Con sesión** (todo lo que necesita rol): la sesión viaja en una cookie `HttpOnly`, y las
+> peticiones que cambian estado deben reenviar el token anti-CSRF del TP4 (cookie `csrf` →
+> cabecera `X-CSRF-Token`). El front lo hace solo en [`src/public/js/graphql.js`](src/public/js/graphql.js).
+
+### Queries
+
+**`productos`** — catálogo con filtros y paginación (público).
+
+```graphql
+query Catalogo($filtro: FiltroProductos, $limit: Int) {
+  productos(filtro: $filtro, limit: $limit) { id nombre tipo tamanio precio variedad { nombre } }
+}
+```
+```json
+{ "filtro": { "origen": "Colombia", "precioMax": 8000 }, "limit": 10 }
+```
+
+**`producto`** — un producto por id; devuelve `null` si no existe (público).
+
+```graphql
+query DetalleProducto($id: ID!) {
+  producto(id: $id) { nombre gramosCafe precio variedad { nombre descripcion } }
+}
+```
+```json
+{ "id": "1" }
+```
+
+**`pedido`** — seguimiento de un pedido por id (público).
+
+```graphql
+query SeguirPedido($id: ID!) {
+  pedido(id: $id) { id estado total mesa { numero } items { cantidad subtotal producto { nombre } } }
+}
+```
+```json
+{ "id": "1" }
+```
+
+**`pedidos`** — cola de la barra (`BARISTA`, `MOZO`, `ADMIN`). Los productos y las mesas se resuelven
+con DataLoader: una consulta por tipo, no una por ítem.
+
+```graphql
+query ColaBarra($estado: EstadoPedido, $mesaId: Int) {
+  pedidos(estado: $estado, mesaId: $mesaId, limit: 20) {
+    id estado creadoEn mesa { numero } items { cantidad producto { nombre } }
+  }
+}
+```
+```json
+{ "estado": "PENDIENTE" }
+```
+
+**`resenas`** — reseñas públicas.
+
+```graphql
+query Resenas($limit: Int) {
+  resenas(limit: $limit) { id autor texto puntaje creadaEn }
+}
+```
+```json
+{ "limit": 10 }
+```
+
+**`reportePorOrigen`** — unidades y facturación por origen (`ADMIN`).
+
+```graphql
+query Reporte($desde: String, $hasta: String) {
+  reportePorOrigen(desde: $desde, hasta: $hasta) { origen unidades facturado }
+}
+```
+```json
+{ "desde": "2026-12-01", "hasta": "2026-12-31" }
+```
+
+**`usuarios`** — listado de usuarios (`ADMIN`).
+
+```graphql
+query Usuarios { usuarios(limit: 20) { id usuario rol } }
+```
+
+**`yo`** — usuario de la sesión, o `null` si no hay sesión.
+
+```graphql
+query Sesion { yo { usuario rol } }
+```
+
+### Mutations
+
+**`login`** — inicia sesión y setea la cookie. Usuario inexistente y contraseña incorrecta dan el
+**mismo** mensaje; los intentos se limitan por intento (también dentro de una misma operación con alias).
+
+```graphql
+mutation Login($usuario: String!, $contrasena: String!) {
+  login(usuario: $usuario, contrasena: $contrasena) { usuario rol }
+}
+```
+```json
+{ "usuario": "barista", "contrasena": "cafe123" }
+```
+
+**`logout`** — invalida la sesión en el servidor.
+
+```graphql
+mutation Logout { logout }
+```
+
+**`crearPedido`** — crea un pedido (público). El total lo calcula la API; `mesaId` es opcional
+(sin mesa = para retirar en la barra).
+
+```graphql
+mutation CrearPedido($input: NuevoPedidoInput!) {
+  crearPedido(input: $input) { id estado total mesa { numero } }
+}
+```
+```json
+{ "input": { "mesaId": 3, "items": [{ "productoId": "1", "cantidad": 2 }, { "productoId": "19", "cantidad": 1 }] } }
+```
+
+**`cambiarEstadoPedido`** — avanza un pedido en la máquina de estados (`BARISTA`, `ADMIN`).
+
+```graphql
+mutation AvanzarPedido($id: ID!, $estado: EstadoPedido!) {
+  cambiarEstadoPedido(id: $id, estado: $estado) { id estado }
+}
+```
+```json
+{ "id": "1", "estado": "EN_PREPARACION" }
+```
+
+**`crearResena`** — publica una reseña (usuario con sesión). El texto se muestra con `textContent`.
+
+```graphql
+mutation CrearResena($texto: String!, $puntaje: Int!) {
+  crearResena(texto: $texto, puntaje: $puntaje) { id autor puntaje }
+}
+```
+```json
+{ "texto": "El filtrado de Etiopía, un espectáculo.", "puntaje": 5 }
+```
+
+**`cambiarRol`** — cambia el rol de otro usuario (`ADMIN`; no sobre sí mismo).
+
+```graphql
+mutation CambiarRol($usuarioId: ID!, $rol: Rol!) {
+  cambiarRol(usuarioId: $usuarioId, rol: $rol) { id usuario rol }
+}
+```
+```json
+{ "usuarioId": "4", "rol": "BARISTA" }
+```
+
+**`probarConexion`** — comprueba si un host responde (`ADMIN`). El host nunca
+llega a un shell (falla 20 del TP4).
+
+```graphql
+mutation ProbarConexion($host: String!) { probarConexion(host: $host) }
+```
+```json
+{ "host": "db" }
+```
+
+### Lo que queda por REST
+
+| Método | Ruta | Por qué |
+|---|---|---|
+| `POST` | `/api/admin/imagenes` | Subida de imágenes del panel (`multipart/form-data`; ver `REST-VS-GRAPHQL.md`) |
+| `GET` | `/api/salud` | Healthcheck de Docker |
+| `GET` | `/api/csrf-token` | Token anti-CSRF del TP4 (double-submit) |
 
 ---
 
-## 7. Entregables del alumno
+## 6. Errores
 
-Copiar el link del repositorio en [`Documento de Google Sheet`](https://docs.google.com/spreadsheets/d/1pDqMmQXn5BgECrv8xF_jXD2uE_Iyz9xq38HmnOxnvBU/edit?gid=0#gid=0)
+Todos los errores salen con `extensions.code` y un `message` en castellano, apto para el usuario:
+sin stack, sin SQL y sin reflejar la entrada. Lo centraliza `formatError` en `src/graphql/seguridad.ts`.
+
+| `extensions.code` | Cuándo |
+|---|---|
+| `BAD_USER_INPUT` | Validación de Zod (cantidad fuera de rango, texto vacío, transición de estado inválida…) |
+| `NOT_FOUND` | El recurso de una mutación no existe (pedido, usuario, producto del pedido) |
+| `UNAUTHENTICATED` | Operación que requiere sesión, o login fallido |
+| `FORBIDDEN` | Sesión con un rol insuficiente |
+| `TOO_MANY_REQUESTS` | Rate limit de login, costo o alias excedidos |
+| `INTERNAL_SERVER_ERROR` | Cualquier error inesperado (el detalle queda solo en el log del servidor) |
+
+```json
+{
+  "errors": [{
+    "message": "La cantidad de cada producto debe estar entre 1 y 20.",
+    "path": ["crearPedido"],
+    "extensions": { "code": "BAD_USER_INPUT" }
+  }],
+  "data": null
+}
+```
+
+---
+
+## 7. Límites de seguridad GraphQL (fallas 25–32)
+
+Configurados en [`src/graphql/seguridad.ts`](src/graphql/seguridad.ts) y `src/graphql/servidor.ts`.
+El análisis de cada falla (qué es, cómo se observó, cómo se corrigió, qué test la cubre y qué
+cambiaría en un proyecto real) está en [`SEGURIDAD-GRAPHQL.md`](SEGURIDAD-GRAPHQL.md).
+
+| Falla | Límite | Spec |
+|---|---|---|
+| 25 · Introspección | `introspection: false` y sin landing page con `NODE_ENV=production` | [011](specs/011-introspeccion/spec.md) |
+| 26 · Alias | Máximo 10 alias por operación; rate limit de login contado por intento | [012](specs/012-alias-rate/spec.md) |
+| 27 · Profundidad | Máximo 6 niveles | [013](specs/013-profundidad/spec.md) |
+| 28 · Costo | Costo máximo 10 000 por operación; `limit` máximo 100 (50 por defecto) | [014](specs/014-costo/spec.md) |
+| 29 · Batching | Batching de operaciones deshabilitado | [015](specs/015-batching/spec.md) |
+| 30 · Autorización por campo | Control de rol en el resolver de cada campo sensible (`Mesa.pedidos`, …) | [016](specs/016-auth-campo/spec.md) |
+| 31 · Sugerencias | Sin "Did you mean…" en producción | [017](specs/017-sugerencias/spec.md) |
+| 32 · Tamaño | Body máximo de 100 KB en `/graphql` | [018](specs/018-tamano/spec.md) |
+
+---
+
+## 8. Cómo trabajamos: SDD → TDD con agente
+
+- **Herramienta SDD: Spec-Kit**, en todo el TP (`/speckit.specify` → `/speckit.plan` → `/speckit.tasks`).
+- **Agentes:** Claude Code y OpenCode, con las mismas reglas de [`AGENTS.md`](AGENTS.md) y los principios de
+  [`.specify/memory/constitution.md`](.specify/memory/constitution.md).
+- **Spec primero.** Cada funcionalidad tiene su carpeta `specs/NNN-nombre/` con `spec.md` (historias,
+  criterios `CA-n` en *Dado / Cuando / Entonces*, SDL, errores), `plan.md` y `tasks.md`. La spec se
+  aprueba en un PR **antes** de escribir código.
+- **Test en rojo → código en verde**, en commits separados y en este orden:
+
+  ```text
+  spec: NNN nombre
+  test: NNN nombre (rojo)
+  feat: NNN nombre (verde)
+  refactor: NNN nombre
+  ```
+
+- **El agente no modifica un test para que pase.** Si un test está mal, primero se corrige la spec en
+  un commit propio (`spec: NNN corregir CA-n`).
+- Una rama `feature/NNN-nombre` por funcionalidad y PR a `dev` revisado por otro integrante. Los
+  commits que generó el agente llevan su trailer `Co-Authored-By`.
+- Los errores y propuestas inseguras del agente que detectamos están en [`USO-DE-IA.md`](USO-DE-IA.md).
+
+| Specs | Funcionalidad |
+|---|---|
+| [001](specs/001-esquema-base/) | Esquema base, codegen, contexto, `formatError` |
+| [002](specs/002-catalogo/) · [003](specs/003-precio-dominio/) | Catálogo y precio desde `calcularPrecio()` |
+| [004](specs/004-crear-pedido/) · [005](specs/005-seguir-pedido/) · [006](specs/006-cola-transiciones/) | Crear, seguir y avanzar pedidos |
+| [007](specs/007-resenas/) · [008](specs/008-sesion/) · [009](specs/009-administracion/) | Reseñas, sesión y administración |
+| [010](specs/010-dataloader/) | DataLoader (sin N+1) |
+| [011](specs/011-introspeccion/) a [018](specs/018-tamano/) | Fallas 25 a 32 |
+| [019](specs/019-front-cliente/) · [020](specs/020-barra/) · [022](specs/022-e2e/) | Front GraphQL, barra y E2E |
+| [023](specs/023-menu-mesa-graphql/) | Menú de mesa React con GraphQL (opcional) |
+
+---
+
+## 9. Estructura del repositorio
+
+```text
+cafeteria-origen/
+├── AGENTS.md · CLAUDE.md        # reglas para el agente
+├── ROADMAP.md                   # estado del trabajo
+├── SEGURIDAD-GRAPHQL.md         # reflexión por falla 25–32
+├── REST-VS-GRAPHQL.md           # qué ganamos y qué perdimos
+├── USO-DE-IA.md                 # bitácora del agente
+├── INFORME.md                   # correcciones de las fallas 1–24 (TP4)
+├── docker-compose.yml · Dockerfile
+├── docker/initdb/               # esquema SQL + usuario de mínimos privilegios
+├── codegen.ts                   # GraphQL Code Generator
+├── specs/NNN-nombre/            # spec.md, plan.md, tasks.md
+├── docs/sesiones/               # sesiones del agente exportadas
+├── src/
+│   ├── app.ts · server.ts       # Express, middlewares, arranque
+│   ├── catalogo.ts              # calcularPrecio()
+│   ├── db.ts                    # query(text, params), siempre parametrizado
+│   ├── graphql/
+│   │   ├── schema.graphql       # SDL: única fuente de verdad
+│   │   ├── resolvers/           # un archivo por tipo
+│   │   ├── contexto.ts          # usuario de sesión + loaders
+│   │   ├── loaders.ts           # DataLoaders
+│   │   ├── seguridad.ts         # profundidad, costo, alias, formatError
+│   │   ├── validacion.ts        # esquemas Zod
+│   │   └── generated/           # tipos generados (no editar)
+│   ├── services/                # lógica de negocio
+│   ├── middleware/              # sesión, CSRF, errores
+│   ├── routes/admin.routes.ts   # única ruta REST: subida de imágenes
+│   └── public/                  # sitio web; único fetch en js/graphql.js
+├── tests/                       # Vitest: unit/, graphql/, seguridad*.test.ts
+├── e2e/                         # Playwright
+├── menu-mesa/                   # menú de mesa React (023)
+└── scripts/                     # servidor E2E y check:security
+```

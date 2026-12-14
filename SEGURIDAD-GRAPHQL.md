@@ -1,7 +1,7 @@
 # Seguridad GraphQL — fallas 25 a 32
 
 Para cada falla nueva: qué es, cómo se observó en la app, cómo se corrigió, qué test la cubre y qué
-cambiaría en un proyecto real. Las 24 fallas del TP4 siguen documentadas en `VULNERABILIDADES.md` y
+cambiaría en un proyecto real. Las 24 fallas del TP4 siguen documentadas en `INFORME.md` y
 cubiertas por `npm run test:seguridad`.
 
 | Falla | Spec | Estado |
