@@ -6,7 +6,7 @@
  */
 
 import { test, expect } from '@playwright/test';
-import { reiniciarPedidos } from './helpers';
+import { reiniciarPedidos } from './helpers.ts';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
