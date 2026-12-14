@@ -1,5 +1,3 @@
-/// <reference types="@playwright/test" />
-
 /**
  * Helpers para pruebas E2E del menú de mesa (spec 023, adaptado a GraphQL por la 022).
  *

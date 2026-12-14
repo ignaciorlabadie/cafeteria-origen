@@ -1,5 +1,3 @@
-/// <reference types="@playwright/test" />
-
 /**
  * Spec 022 · Historia 6: el menú de mesa React contra esta API (CA-10).
  *
