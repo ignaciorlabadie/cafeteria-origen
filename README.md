@@ -62,14 +62,18 @@ Hay **dos baterías**, y conviene entender la diferencia:
 
 | Comando | Qué mide | Al empezar | Al terminar |
 |---|---|---|---|
-| `npm test` | **Funcional**: el negocio (catálogo, pedidos, login, reportes) | ✔ en verde | ✔ en verde |
+| `npm test` | **Funcional**: el negocio (catálogo, pedidos, login, reportes, GraphQL) | ✔ en verde | ✔ en verde |
 | `npm run test:seguridad` | **Seguridad**: comprueba que las fallas estén corregidas | ✘ en rojo | ✔ en verde |
+| `npm run test:e2e` | **E2E (Playwright)**: recorridos contra la API real sin Docker | — | ✔ en verde |
+| `npm run test:e2e:menu-mesa` | **E2E menú de mesa**: contra el servidor E2E de la raíz | — | ✔ en verde |
 | `npm run test:todo` | Las dos juntas | — | — |
 
 ```bash
-docker compose exec app npm test              # tests funcionales
-docker compose exec app npm run test:seguridad # batería de seguridad
-docker compose exec app npm run test:todo      # todo junto
+npm test                              # tests funcionales (sin Docker, PGlite)
+npm run test:seguridad                # batería de seguridad
+npm run test:e2e                      # E2E con Playwright (levanta el servidor E2E)
+npm run test:e2e:menu-mesa            # E2E del menú de mesa React
+npm run test:todo                     # todo junto
 ```
 
 > **La batería funcional** describe el comportamiento del negocio. Debe quedar
@@ -90,6 +94,49 @@ docker compose exec app npm run check:security
 Devuelve **1** mientras queden controles críticos sin cubrir. Es el **análisis
 estático** que complementa a la batería: mira el código, no ejecuta ataques.
 El objetivo es que termine en `✔` sin que se rompan los tests.
+
+---
+
+### Tests E2E (Playwright)
+
+Los E2E corren **sin Docker**: Playwright levanta el servidor real de la app
+(`src/app.ts`, el mismo Express con `/graphql`) con `NODE_ENV=test` y una base
+PGlite en memoria creada desde `docker/initdb/01-esquema.sql`, igual que
+`npm test`. Antes de cada test se ejecutan `resetear` y `sembrar` por
+`POST /graphql`, con el token CSRF del TP4.
+
+Requisito previo: instalar el navegador de Playwright una sola vez:
+
+```bash
+npx playwright install chromium
+```
+
+Luego:
+
+```bash
+npm run test:e2e            # recorridos de la raíz (cliente + barista + 019 + 020)
+npm run test:e2e:menu-mesa  # menú de mesa React (023)
+```
+
+Los recorridos de la raíz cubren:
+
+- **Entorno reproducible**: `/api/salud` responde 200, cada test arranca con
+  la base limpia, el servidor se niega a arrancar si `NODE_ENV !== test`.
+- **Cliente envía un pedido**: agrega productos al carrito, escribe la mesa,
+  envía, ve el feedback con el total y el carrito queda vacío. Verifica que
+  hay exactamente un `POST /graphql` con `CrearPedido` y los valores en
+  `variables`, y que el catálogo llega en un `POST /graphql` sin `gramosCafe`.
+- **Barista ve la cola y la pasa a LISTO**: desde otro contexto de navegador,
+  inicia sesión, abre `/barra.html`, ve el pedido, avanza su estado y verifica
+  que `pedido(id)` responde `LISTO`.
+- **Tests heredados de la 019**: mesa inexistente, login con el mismo mensaje
+  para usuario o contraseña, reseña con HTML se ve como texto literal.
+- **Tests heredados de la 020**: anónimo y cliente no ven la cola, el mozo ve
+  la cola sin botones de avance, transición inválida muestra `BAD_USER_INPUT`,
+  refresco cada 10 s.
+
+Los tests E2E del menú de mesa (023) corren contra el mismo servidor E2E de
+la raíz, con `resetear` y `sembrar` por `POST /graphql`.
 
 ---
 
@@ -124,18 +171,34 @@ cafeteria-origen/
 │   ├── inicializar.ts          # carga inicial de datos
 │   ├── tipos.ts                # tipos compartidos (filas de la base, sesión)
 │   ├── middleware/             # sesión, auth, errores
-│   ├── services/               # lógica de negocio  ← inyecciones SQL
-│   ├── routes/                 # endpoints REST
+│   ├── services/               # lógica de negocio
+│   ├── graphql/                # esquema, resolvers, seguridad, contexto, loaders
+│   ├── routes/
+│   │   └── admin.routes.ts     # única ruta REST que queda: POST /api/admin/imagenes
 │   └── public/                 # el sitio web (HTML + CSS + JS)
+├── scripts/
+│   ├── servidor-e2e.ts         # servidor E2E (NODE_ENV=test, PGlite en memoria)
+│   └── check-security.ts       # checklist de seguridad (npm run check:security)
+├── e2e/                        # tests E2E con Playwright (npm run test:e2e)
+│   ├── credenciales.ts
+│   ├── helpers.ts
+│   ├── entorno.spec.ts         # CA-1 a CA-3
+│   ├── pedido-cliente.spec.ts  # CA-4 a CA-6, 019 CA-12
+│   ├── sitio.spec.ts           # 019 CA-11, CA-13, CA-14
+│   └── barra.spec.ts           # CA-7, CA-8, 020 CA-3 a CA-8 (fixme hasta la 020)
+├── menu-mesa/                  # menú de mesa React (023)
+│   ├── e2e/
+│   │   ├── helpers.ts
+│   │   ├── menu.spec.ts
+│   │   ├── mobile.spec.ts
+│   │   ├── pedido.spec.ts
+│   │   └── peticiones.spec.ts  # CA-10
+│   └── playwright.config.ts
 ├── tests/                      # tests funcionales (npm test)
-│   ├── productos.test.ts
-│   ├── pedidos.test.ts
-│   ├── auth.test.ts
-│   ├── reportes.test.ts
 │   ├── seguridad.test.ts            # batería de seguridad (npm run test:seguridad)
 │   ├── seguridad-login.test.ts      # (aislada: usa el rate limiter)
 │   └── seguridad-fuerza-bruta.test.ts
-└── scripts/check-security.ts   # checklist de seguridad (npm run check:security)
+└── specs/                      # especificaciones SDD (una por funcionalidad)
 ```
 
 ---
@@ -144,22 +207,12 @@ cafeteria-origen/
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| GET | `/api/productos?tipo=&variedad=&q=` | Catálogo con filtros |
-| GET | `/api/productos/variedades` | Orígenes disponibles |
-| GET | `/api/productos/:id` | Un producto |
-| POST | `/api/pedidos` | Crear pedido (devuelve el total) |
-| GET | `/api/pedidos?mesa=` | Pedidos de todas las mesas |
-| GET | `/api/pedidos/:id` | Pedido con sus items |
-| PATCH | `/api/pedidos/:id/estado` | Cambiar estado |
-| GET | `/api/reportes/facturacion` | Total facturado |
-| GET | `/api/reportes/cantidad-vendida` | Unidades por tipo |
-| GET | `/api/reportes/mas-vendido` | Producto más vendido |
-| GET | `/api/reportes/ticket-promedio` | Ticket promedio |
-| GET | `/api/reportes/ventas-por-variedad?variedad=` | Ventas por origen |
-| GET | `/api/comentarios` · POST `/api/comentarios` | Reseñas |
-| POST | `/api/auth/login` · `/api/auth/logout` · GET `/api/auth/yo` | Sesión |
-| — | `/api/admin/*` | Panel (usuarios, productos, conexión, subida de archivos) |
-| GET | `/api/_diagnostico` | Diagnóstico del servidor |
+| Método | Ruta | Descripción |
+|---|---|---|
+| POST | `/graphql` | Toda la API GraphQL: consultas y mutaciones con operaciones con nombre y valores en `variables` |
+| GET | `/api/salud` | Healthcheck (Docker) |
+| GET | `/api/csrf-token` | Token anti-CSRF del TP4 (double-submit) |
+| POST | `/api/admin/imagenes` | Subida de imágenes del panel (única ruta REST que queda) |
 
 ### Reglas de negocio
 

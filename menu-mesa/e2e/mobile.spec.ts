@@ -1,3 +1,5 @@
+/// <reference types="@playwright/test" />
+
 import { expect, test } from '@playwright/test'
 import { reiniciarPedidos } from './helpers.ts'
 
@@ -35,3 +37,4 @@ test.describe('Menú en celular', () => {
     ).toBeEnabled()
   })
 })
+

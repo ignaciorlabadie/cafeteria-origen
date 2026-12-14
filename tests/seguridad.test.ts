@@ -37,13 +37,33 @@ import {
   app,
   agente,
   prepararBase,
-  login,
   productoPorNombre,
   crearUsuarioDePrueba,
   cookieCruda,
   MARCA_PRUEBA,
   limpiarDatosDePrueba,
 } from './helpers';
+
+const LOGIN_GQL = 'mutation Login($u: String!, $c: String!) { login(usuario: $u, contrasena: $c) { id usuario rol } }';
+const LOGOUT_GQL = 'mutation Salir { logout }';
+const YO_GQL = 'query Yo { yo { id usuario rol } }';
+
+type GraphqlPost = {
+  post: (url: string) => GraphqlSet;
+};
+type GraphqlSet = {
+  set: (k: string, v: string) => GraphqlSend;
+};
+type GraphqlSend = {
+  send: (body: string) => Promise<request.Response>;
+};
+
+function graphqlLogin(cliente: GraphqlPost, username: string, password: string) {
+  return cliente
+    .post('/graphql')
+    .set('Content-Type', 'application/json')
+    .send(JSON.stringify({ query: LOGIN_GQL, variables: { u: username, c: password } }));
+}
 import type { Pedido, PedidoItem, ProductoConPrecio } from '../src/tipos';
 
 /** Cuerpo JSON de una petición. */
@@ -72,6 +92,12 @@ before(async () => {
 });
 
 /* ------------------------------- utilidades ------------------------------ */
+
+/** Línea `Set-Cookie` de la cookie indicada, o `''` si no está. */
+function setCookie(res: request.Response, nombre: string): string {
+  const cabeceras = (res.headers['set-cookie'] as unknown as string[] | undefined) ?? [];
+  return cabeceras.find((linea) => linea.startsWith(`${nombre}=`)) ?? '';
+}
 
 /**
  * Construye una cabecera Cookie con todas las cookies de una respuesta.
@@ -136,8 +162,8 @@ function valorSid(cookie: string): string | null {
  * se perdería y los tests medirían la cosa equivocada.
  */
 async function autenticar(username: string, password: string) {
-  const res = await request(app).post('/api/auth/login').send({ username, password });
-  return { res, cookies: cookiesDe(res), sid: valorSid(cookieCruda(res)) };
+  const res = await graphqlLogin(request(app), username, password);
+  return { res, cookies: cookiesDe(res), sid: valorSid(setCookie(res, 'sid')) };
 }
 
 /** Cliente HTTP que manda las cookies de sesión en cada petición. */
@@ -261,7 +287,7 @@ describe('Seguridad · Cross-Site Scripting', () => {
   });
 
   test('el login NO devuelve HTML sin escapar en el mensaje de error', async () => {
-    const res = await login(agente(), '<img src=x onerror=alert(1)>', 'x');
+    const res = await graphqlLogin(agente(), '<img src=x onerror=alert(1)>', 'x');
     const texto = cuerpo(res);
 
     assert.ok(
@@ -316,26 +342,30 @@ describe('Seguridad · CSRF', () => {
     );
 
     const producto = await productoPorNombre('Espresso Pocillo Brasil');
-    const cuerpoPedido = {
-      mesa: '1',
-      cliente: MARCA_PRUEBA,
-      items: [{ productoId: producto.id, cantidad: 1 }],
-    };
+    const CREAR_PEDIDO = 'mutation CrearPedido($input: NuevoPedidoInput!) { crearPedido(input: $input) { id estado total } }';
+    const variables = { input: { mesaId: 1, items: [{ productoId: String(producto.id), cantidad: 1 }] } };
 
-    // Sin token: tiene que ser rechazado.
-    const sinToken = await conSesion(cookies).post('/api/pedidos', cuerpoPedido);
+    // Sin token: tiene que ser rechazado (verificarCsrf del TP4 + csrfPrevention de Apollo).
+    const sinToken = await request(app)
+      .post('/graphql')
+      .set('Content-Type', 'application/json')
+      .set('Cookie', cookies)
+      .send(JSON.stringify({ query: CREAR_PEDIDO, variables }));
     assert.ok(
       sinToken.status >= 400,
       `La API aceptó un POST sin token anti-CSRF (status ${sinToken.status}).`
     );
 
     // Con token: tiene que funcionar.
-    const conToken = await conSesion(unirCookies(cookies, info.cookies))
-      .post('/api/pedidos', Object.assign({}, cuerpoPedido, { _csrf: info.token }))
-      .set('X-CSRF-Token', info.token);
+    const conToken = await request(app)
+      .post('/graphql')
+      .set('Content-Type', 'application/json')
+      .set('Cookie', unirCookies(cookies, info.cookies))
+      .set('X-CSRF-Token', info.token ?? '')
+      .send(JSON.stringify({ query: CREAR_PEDIDO, variables: Object.assign({}, variables) }));
     assert.ok(
-      conToken.status < 500,
-      `La API devolvió ${conToken.status} al enviar el token: revisá la verificación.`
+      conToken.body?.errors === undefined,
+      `La API devolvió errores al enviar el token: ${JSON.stringify(conToken.body?.errors)}.`
     );
   });
 });
@@ -354,52 +384,40 @@ describe('Seguridad · Validación de entrada', () => {
     await limpiarDatosDePrueba();
   });
 
+  const CREAR_PEDIDO_GQL = 'mutation CrearPedido($input: NuevoPedidoInput!) { crearPedido(input: $input) { id estado total } }';
+
   test('no se aceptan cantidades negativas', async () => {
     const producto = await productoPorNombre('Espresso Pocillo Colombia');
-    const res = await agente().post('/api/pedidos').send({
-      mesa: '1',
-      cliente: MARCA_PRUEBA,
-      items: [{ productoId: producto.id, cantidad: -5 }],
-    });
+    const res = await request(app)
+      .post('/graphql')
+      .set('Content-Type', 'application/json')
+      .send(JSON.stringify({
+        query: CREAR_PEDIDO_GQL,
+        variables: { input: { mesaId: 1, items: [{ productoId: String(producto.id), cantidad: -5 }] } },
+      }));
 
-    if (res.status === 201) {
-      assert.ok(
-        Number(res.body.total) >= 0,
-        `Se creó un pedido con total NEGATIVO (${res.body.total}): la cantidad no se valida en el servidor.`
-      );
-      const items: PedidoItem[] = res.body.items || [];
-      const cantidades = items.map((i) => Number(i.cantidad));
-      assert.ok(
-        cantidades.every((c) => c > 0),
-        `Se guardó una cantidad no positiva (${cantidades.join(', ')}).`
-      );
-    } else {
-      assert.ok(
-        res.status >= 400 && res.status < 500,
-        `La API respondió ${res.status} en vez de rechazar la entrada inválida (debería ser 4xx).`
-      );
-    }
+    assert.equal(
+      res.body?.errors?.[0]?.extensions?.code,
+      'BAD_USER_INPUT',
+      `La API aceptó una cantidad negativa: ${JSON.stringify(res.body)}. La cantidad no se valida en el servidor.`
+    );
   });
 
   test('no se aceptan cantidades no numéricas', async () => {
     const producto = await productoPorNombre('Espresso Pocillo Colombia');
-    const res = await agente().post('/api/pedidos').send({
-      mesa: '1',
-      cliente: MARCA_PRUEBA,
-      items: [{ productoId: producto.id, cantidad: 'muchos' }],
-    });
+    const res = await request(app)
+      .post('/graphql')
+      .set('Content-Type', 'application/json')
+      .send(JSON.stringify({
+        query: CREAR_PEDIDO_GQL,
+        variables: { input: { mesaId: 1, items: [{ productoId: String(producto.id), cantidad: 'muchos' }] } },
+      }));
 
-    if (res.status === 201) {
-      assert.ok(
-        Number.isFinite(Number(res.body.total)),
-        `Se creó un pedido con total inválido (${res.body.total}).`
-      );
-    } else {
-      assert.ok(
-        res.status >= 400 && res.status < 500,
-        `La API respondió ${res.status} (500 = el servidor no validó el tipo de la cantidad).`
-      );
-    }
+    assert.equal(
+      res.body?.errors?.[0]?.extensions?.code,
+      'BAD_USER_INPUT',
+      `La API aceptó una cantidad no numérica: ${JSON.stringify(res.body)}. El servidor no validó el tipo de la cantidad.`
+    );
   });
 
   test('no se aceptan reseñas sin límite de longitud', async () => {
@@ -504,9 +522,7 @@ describe('Seguridad · Autenticación y sesiones', () => {
 
   test('la cookie de sesión lleva HttpOnly, Secure y SameSite', async () => {
     await crearUsuarioDePrueba('sec_cookie', 'Sec_Clave_2024!', 'barista');
-    const res = await request(app)
-      .post('/api/auth/login')
-      .send({ username: 'sec_cookie', password: 'Sec_Clave_2024!' });
+    const res = await graphqlLogin(request(app), 'sec_cookie', 'Sec_Clave_2024!');
 
     const cookie = cookieCruda(res);
     assert.ok(/HttpOnly/i.test(cookie), `La cookie de sesión no tiene HttpOnly: ${cookie}`);
@@ -534,9 +550,7 @@ describe('Seguridad · Autenticación y sesiones', () => {
 
     const ids = [];
     for (let i = 0; i < 3; i++) {
-      const res = await request(app)
-        .post('/api/auth/login')
-        .send({ username: 'sec_sid', password: 'Sec_Clave_2024!' });
+      const res = await graphqlLogin(request(app), 'sec_sid', 'Sec_Clave_2024!');
       ids.push(valorSid(cookieCruda(res)));
     }
 
@@ -557,24 +571,45 @@ describe('Seguridad · Autenticación y sesiones', () => {
   test('el logout invalida la sesión en el servidor', async () => {
     await crearUsuarioDePrueba('sec_logout', 'Sec_Clave_2024!', 'barista');
 
-    const { res: loginRes, cookies, sid } = await autenticar('sec_logout', 'Sec_Clave_2024!');
+    const cliente = agente();
+    const loginRes = await graphqlLogin(cliente, 'sec_logout', 'Sec_Clave_2024!');
     assert.equal(loginRes.status, 200, 'No se pudo iniciar sesión con el usuario de prueba.');
-    assert.ok(sid, 'No se pudo leer la cookie de sesión.');
-
-    const antes = await request(app).get('/api/auth/yo').set('Cookie', `sid=${sid}`);
-    assert.equal(antes.status, 200, 'La sesión no estaba activa antes del logout.');
-
-    const info = await obtenerTokenCsrf(conSesion(cookies));
-    await request(app)
-      .post('/api/auth/logout')
-      .set('Cookie', unirCookies(cookies, info ? info.cookies : ''))
-      .set('X-CSRF-Token', info ? info.token : '')
-      .send(info ? { _csrf: info.token } : {});
-
-    const despues = await request(app).get('/api/auth/yo').set('Cookie', `sid=${sid}`);
     assert.equal(
-      despues.status,
-      401,
+      loginRes.body?.data?.login?.usuario,
+      'sec_logout',
+      'El login no devolvió el usuario esperado.'
+    );
+
+    // La sesión está activa: `yo` devuelve el usuario.
+    const infoAntes = await obtenerTokenCsrf(cliente);
+    const antes = await cliente
+      .post('/graphql')
+      .set('Content-Type', 'application/json')
+      .set('X-CSRF-Token', infoAntes?.token ?? '')
+      .send(JSON.stringify({ query: YO_GQL }));
+    assert.equal(
+      (antes.body as { data?: { yo: { usuario: string } | null } }).data?.yo?.usuario,
+      'sec_logout',
+      'La sesión no estaba activa antes del logout.'
+    );
+
+    // Logout con token anti-CSRF.
+    const info = await obtenerTokenCsrf(cliente);
+    const logoutRes = await cliente
+      .post('/graphql')
+      .set('Content-Type', 'application/json')
+      .set('X-CSRF-Token', info?.token ?? '')
+      .send(JSON.stringify({ query: LOGOUT_GQL }));
+    assert.equal(logoutRes.body?.data?.logout, true, 'El logout no devolvió true.');
+
+    // Después del logout, `yo` devuelve null (sesión invalidada en el servidor).
+    const despues = await cliente
+      .post('/graphql')
+      .set('Content-Type', 'application/json')
+      .send(JSON.stringify({ query: YO_GQL }));
+    assert.equal(
+      (despues.body as { data?: { yo: { usuario: string } | null } }).data?.yo,
+      null,
       'La sesión sigue viva en el servidor después del logout: hay que borrarla del almacén de sesiones, no sólo la cookie.'
     );
   });
