@@ -1,5 +1,3 @@
-/// <reference types="@playwright/test" />
-
 /**
  * Spec 022 · Historia 4: tests de navegador heredados de la 019 (CA-11, CA-13, CA-14).
  *

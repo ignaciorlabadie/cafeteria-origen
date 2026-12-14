@@ -1,5 +1,3 @@
-/// <reference types="@playwright/test" />
-
 /**
  * Spec 022 · Historia 1: el entorno E2E es reproducible (CA-1 a CA-3).
  *

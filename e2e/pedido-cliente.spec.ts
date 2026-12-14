@@ -1,5 +1,3 @@
-/// <reference types="@playwright/test" />
-
 /**
  * Spec 022 · Historia 2: un cliente arma y envía un pedido (CA-4 a CA-6).
  * También cubre 019 CA-12 (carrito vacío después de enviar).

@@ -1,5 +1,3 @@
-/// <reference types="@playwright/test" />
-
 /**
  * Helpers para pruebas E2E de Cafetería Origen (spec 022).
  *

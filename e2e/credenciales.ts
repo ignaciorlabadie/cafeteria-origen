@@ -1,5 +1,3 @@
-/// <reference types="@playwright/test" />
-
 /**
  * Contraseñas de los usuarios de prueba para el servidor E2E (spec 022).
  *
