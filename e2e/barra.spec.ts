@@ -1,5 +1,3 @@
-/// <reference types="@playwright/test" />
-
 /**
  * Spec 022 · Historia 3: la barista ve el pedido y lo pasa a LISTO (CA-7, CA-8).
  * Historia 5: tests de navegador heredados de la 020 (020 CA-3, CA-4, CA-7, CA-8).
