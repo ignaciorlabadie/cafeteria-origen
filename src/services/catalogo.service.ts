@@ -9,6 +9,9 @@ export interface FiltrosCatalogo {
   q?: string;
   /** Precio máximo ya calculado (`calcularPrecio()`), el límite es inclusivo. */
   precioMax?: number;
+  /** Paginación (spec 014): límite y desplazamiento, validados en el resolver. */
+  limite?: number;
+  desplazamiento?: number;
 }
 
 /** Datos que manda el panel de administración al crear o editar. */
@@ -21,8 +24,8 @@ const TIPOS_VALIDOS: string[] = ['espresso', 'filtrado', 'pasteleria'];
 const VARIEDADES_VALIDAS: string[] = Object.keys(PRECIO_POR_GRAMO);
 
 /** Lista productos aplicando los filtros del menú. */
-export async function listar(filtros: FiltrosCatalogo = {}): Promise<ProductoConPrecio[]> {
-  const { tipo, variedad, q, precioMax } = filtros;
+export async function listar(filtros: FiltrosCatalogo): Promise<ProductoConPrecio[]> {
+  const { tipo, variedad, q, precioMax, limite, desplazamiento } = filtros;
 
   if (tipo && !TIPOS_VALIDOS.includes(tipo)) return [];
   if (variedad && !VARIEDADES_VALIDAS.includes(variedad)) return [];
@@ -48,19 +51,32 @@ export async function listar(filtros: FiltrosCatalogo = {}): Promise<ProductoCon
     );
   }
 
-  const sql =
+  let sql =
     'SELECT * FROM productos WHERE ' + condiciones.join(' AND ') +
     ' ORDER BY tipo, variedad NULLS FIRST, id';
+
+  // `precioMax` se filtra en memoria (el precio se deriva con `calcularPrecio()`),
+  // así que no se puede acotar con `LIMIT` en SQL sin perder filas que coincidan.
+  // Cuando no hay `precioMax` y se pide paginación, el `LIMIT`/`OFFSET` va en SQL.
+  if ((precioMax === undefined || !Number.isFinite(precioMax)) && limite !== undefined) {
+    valores.push(limite);
+    sql += ' LIMIT $' + valores.length;
+    valores.push(desplazamiento ?? 0);
+    sql += ' OFFSET $' + valores.length;
+  }
 
   const { rows } = await db.query<Producto>(sql, valores);
 
   let productos = rows.map((p) => ({ ...p, precio: calcularPrecio(p) }));
 
   // `precioMax` se filtra en memoria: el precio no está guardado, se deriva
-  // con `calcularPrecio()` (spec 002, D4; spec 003, FR-001). Con pocos
-  // productos el costo es despreciable y nunca hay consulta SQL extra.
+  // con `calcularPrecio()` (spec 002, D4; spec 003, FR-001).
   if (precioMax !== undefined && Number.isFinite(precioMax)) {
     productos = productos.filter((p) => p.precio <= precioMax);
+    // Reaplica la paginación en memoria tras el filtro de precio.
+    const desde = desplazamiento ?? 0;
+    const cantidad = limite ?? productos.length;
+    productos = productos.slice(desde, desde + cantidad);
   }
 
   return productos;

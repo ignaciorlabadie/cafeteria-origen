@@ -1,16 +1,48 @@
+import fs from 'fs';
+import path from 'path';
+
 import { unwrapResolverError } from '@apollo/server/errors';
+import type { ApolloServerPlugin } from '@apollo/server';
+import { buildSchema } from 'graphql';
+
 import {
   GraphQLError,
   Kind,
+  type DocumentNode,
+  type FieldNode,
   type FragmentDefinitionNode,
   type GraphQLFormattedError,
+  type GraphQLNamedType,
+  type GraphQLObjectType,
+  type GraphQLSchema,
+  type InlineFragmentNode,
+  type OperationDefinitionNode,
   type SelectionSetNode,
   type ValidationRule,
 } from 'graphql';
 import depthLimit from 'graphql-depth-limit';
+import {
+  valueFromAST,
+  GraphQLInt,
+  getNamedType,
+  getNullableType,
+  isListType,
+  isLeafType,
+  isObjectType,
+  isInterfaceType,
+} from 'graphql';
 import type { ErrorRequestHandler } from 'express';
 
 import { CODIGOS_ESPERADOS } from './errores';
+
+/**
+ * Esquema propio del proyecto (mismo realm que las funciones de `graphql`).
+ * Se usa en `calcularCosto` para inspeccionar tipos sin conflictos de
+ * múltiples instancias de `graphql` (Apollo Server trae la suya propia).
+ */
+const ESQUEMA_PROYECTO: GraphQLSchema = buildSchema(
+  fs.readFileSync(path.join(__dirname, 'schema.graphql'), 'utf8')
+);
 
 /**
  * Seguridad de la API GraphQL.
@@ -239,6 +271,209 @@ export const formatError: FormatError = crearFormatError(process.env.NODE_ENV ??
 
 /** Falla 32 (spec 018): tamaño máximo del cuerpo de una petición a /graphql. */
 export const LIMITE_CUERPO_GRAPHQL = '100kb';
+
+/* ============================== Falla 28: costo ============================== */
+
+/** Costo máximo permitido por operación antes de ejecutar cualquier resolver. */
+export const COSTO_MAXIMO = 10000;
+
+/** Valor máximo válido para `limit` en listas paginadas. */
+export const LIMIT_MAXIMO = 100;
+
+/** Valor por defecto de `limit` cuando no se indica. */
+export const LIMIT_POR_DEFECTO = 50;
+
+/** Tamaño asumido para listas sin `limit` (Pedido.items, reportePorOrigen). */
+export const TAMANIO_LISTA_SIN_LIMIT = 20;
+
+/** Mensaje fijo para el error de costo: sin el costo ni la operación (FR-007). */
+export const MENSAJE_COSTO = 'La consulta supera el costo máximo permitido (10000).';
+
+/**
+ * Obtiene el `n` de una lista: el argumento `limit` acotado a 1-100, o
+ * `LIMIT_POR_DEFECTO` (50) si no se indica, o `TAMANIO_LISTA_SIN_LIMIT` (20)
+ * si el campo es una lista que no acepta `limit`.
+ */
+function limiteDeCampo(
+  campo: FieldNode,
+  tipoPadre: GraphQLNamedType,
+  variables: Record<string, unknown>
+): number {
+  if (!isObjectType(tipoPadre) && !isInterfaceType(tipoPadre)) return TAMANIO_LISTA_SIN_LIMIT;
+  const definicion = tipoPadre.getFields()[campo.name.value];
+  if (!definicion) return TAMANIO_LISTA_SIN_LIMIT;
+  const tipo = getNamedType(definicion.type);
+  if (!isListType(getNullableType(definicion.type))) return TAMANIO_LISTA_SIN_LIMIT;
+
+  // ¿El campo acepta `limit` en el SDL? Las que no (Pedido.items, reportePorOrigen)
+  // valen 20, no el valor por defecto.
+  const aceptaLimite = definicion.args.some((a) => a.name === 'limit');
+  if (!aceptaLimite) return TAMANIO_LISTA_SIN_LIMIT;
+
+  const argumento = (campo.arguments ?? []).find((a) => a.name.value === 'limit');
+  if (!argumento) return LIMIT_POR_DEFECTO;
+
+  const valor = valueFromAST(argumento.value, GraphQLInt, variables);
+  let n = valor === null || valor === undefined ? LIMIT_POR_DEFECTO : Number(valor);
+  n = Math.min(Math.max(n, 1), LIMIT_MAXIMO);
+  return n;
+}
+
+/**
+ * Calcula el costo estimado de una selección sobre un tipo padre.
+ * Regla de la spec 014:
+ *  - campo escalar/enum: 0
+ *  - campo objeto: 1 + costo de su selección
+ *  - lista con limit: n × (1 + costo de su selección)
+ *  - lista sin limit: 20 × (1 + costo de su selección)
+ * Los fragmentos con nombre se memorizan por nombre; un fragmento en ciclo o
+ * inexistente cuesta 0 (la validación estándar ya reporta esos errores).
+ */
+function costoDeSeleccion(
+  seleccion: SelectionSetNode,
+  tipoPadre: GraphQLNamedType,
+  variables: Record<string, unknown>,
+  fragmentos: Map<string, FragmentDefinitionNode>,
+  memoria: Map<string, number>
+): number {
+  if (!isObjectType(tipoPadre) && !isInterfaceType(tipoPadre)) return 0;
+  const campos = tipoPadre.getFields();
+  let total = 0;
+  for (const campo of seleccion.selections) {
+    if (campo.kind === Kind.FIELD) {
+      const nombre = campo.name.value;
+      if (nombre.startsWith('__')) continue; // introspección: costo 0
+
+      const definicion = campos[nombre];
+      if (!definicion) continue; // campo inexistente: la validación estándar lo reporta
+
+      const tipo = getNamedType(definicion.type);
+      const esLista = isListType(getNullableType(definicion.type));
+      const tieneSeleccion = !!campo.selectionSet && !isLeafType(tipo);
+      const hijos =
+        tieneSeleccion
+          ? costoDeSeleccion(
+              campo.selectionSet,
+              tipo,
+              variables,
+              fragmentos,
+              memoria
+            )
+          : 0;
+
+      if (isLeafType(tipo)) {
+        continue; // escalar o enum: 0
+      }
+      if (!esLista) {
+        total += 1 + hijos; // objeto
+      } else {
+        const n = limiteDeCampo(campo, tipoPadre, variables);
+        total += n * (1 + hijos); // lista
+      }
+    } else if (campo.kind === Kind.INLINE_FRAGMENT) {
+      const tipoCondicion = campo.typeCondition
+        ? (esquemaDeCosto.getType(
+            campo.typeCondition.name.value
+          ) as GraphQLNamedType | undefined)
+        : tipoPadre;
+      if (!tipoCondicion) continue;
+      total += costoDeSeleccion(
+        campo.selectionSet,
+        tipoCondicion,
+        variables,
+        fragmentos,
+        memoria
+      );
+    } else if (campo.kind === Kind.FRAGMENT_SPREAD) {
+      const nombre = campo.name.value;
+      if (memoria.has(nombre)) {
+        total += memoria.get(nombre)!;
+        continue;
+      }
+      const fragmento = fragmentos.get(nombre);
+      if (!fragmento) {
+        memoria.set(nombre, 0);
+        continue; // ciclo o inexistente: 0
+      }
+      const tipoCondicion = esquemaDeCosto.getType(
+        fragmento.typeCondition.name.value
+      ) as GraphQLNamedType | undefined;
+      if (!tipoCondicion) {
+        memoria.set(nombre, 0);
+        continue;
+      }
+      const costoFragmento = costoDeSeleccion(
+        fragmento.selectionSet,
+        tipoCondicion,
+        variables,
+        fragmentos,
+        memoria
+      );
+      memoria.set(nombre, costoFragmento);
+      total += costoFragmento;
+    }
+  }
+  return total;
+}
+
+/**
+ * Referencia al esquema para resolver tipos de condiciones de fragmento.
+ * Se asigna al inicio de `calcularCosto`.
+ */
+let esquemaDeCosto: GraphQLSchema;
+
+/**
+ * Calcula el costo estimado de una operación GraphQL antes de ejecutarla.
+ * Suma el costo de cada campo raíz de la operación.
+ */
+export function calcularCosto(
+  _esquema: GraphQLSchema,
+  documento: DocumentNode,
+  operacion: OperationDefinitionNode,
+  variables: Record<string, unknown>
+): number {
+  esquemaDeCosto = ESQUEMA_PROYECTO;
+  const fragmentos = new Map<string, FragmentDefinitionNode>();
+  for (const definicion of documento.definitions) {
+    if (definicion.kind === Kind.FRAGMENT_DEFINITION) {
+      fragmentos.set(definicion.name.value, definicion);
+    }
+  }
+  const memoria = new Map<string, number>();
+  const tipoRaiz =
+    operacion.operation === 'mutation' ? ESQUEMA_PROYECTO.getMutationType() : ESQUEMA_PROYECTO.getQueryType();
+  if (!tipoRaiz) return 0;
+  return costoDeSeleccion(
+    operacion.selectionSet,
+    tipoRaiz,
+    variables,
+    fragmentos,
+    memoria
+  );
+}
+
+/**
+ * Plugin de Apollo (falla 28, spec 014): estima el costo de la operación en
+ * `didResolveOperation` (antes de ejecutar cualquier resolver) y la rechaza
+ * con `TOO_MANY_REQUESTS` si supera `COSTO_MAXIMO`. Se registra en todos los
+ * entornos.
+ */
+export const pluginDeCosto: ApolloServerPlugin = {
+  async requestDidStart() {
+    return {
+      async didResolveOperation({ request, document, operation, schema }) {
+        if (!operation) return;
+        const variables = request.variables ?? {};
+        const costo = calcularCosto(schema as GraphQLSchema, document, operation, variables);
+        if (costo > COSTO_MAXIMO) {
+          throw new GraphQLError(MENSAJE_COSTO, {
+            extensions: { code: 'TOO_MANY_REQUESTS', http: { status: 400 } },
+          });
+        }
+      },
+    };
+  },
+};
 
 /**
  * Responde 413 en formato GraphQL cuando el parser de /graphql corta un cuerpo

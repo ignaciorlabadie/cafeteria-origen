@@ -238,13 +238,17 @@ export async function obtenerFila(id: Id): Promise<PedidoFila | null> {
   return rows[0] ?? null;
 }
 
-/** Lista pedidos con su mesa, filtrados por mesa y/o estado (D3). */
+/** Lista pedidos con su mesa, filtrados por mesa y/o estado, paginados (D3, spec 014). */
 export async function listarFilas({
   mesaId,
   estado,
+  limite,
+  desplazamiento,
 }: {
   mesaId: number | null;
   estado: EstadoPedido | null;
+  limite: number;
+  desplazamiento: number;
 }): Promise<PedidoFila[]> {
   const { rows } = await db.query<PedidoFila>(
     `SELECT p.*, m.numero AS mesa_numero
@@ -252,8 +256,9 @@ export async function listarFilas({
        LEFT JOIN mesas m ON m.id = p.mesa_id
       WHERE ($1::int IS NULL OR p.mesa_id = $1)
         AND ($2::text[] IS NULL OR p.estado = ANY($2::text[]))
-      ORDER BY p.creado_en, p.id`,
-    [mesaId, estado === null ? null : internos(estado)]
+      ORDER BY p.creado_en, p.id
+      LIMIT $3 OFFSET $4`,
+    [mesaId, estado === null ? null : internos(estado), limite, desplazamiento]
   );
   return rows;
 }

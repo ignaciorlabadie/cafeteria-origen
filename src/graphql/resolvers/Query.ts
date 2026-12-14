@@ -6,7 +6,7 @@ import * as usuarios from '../../services/usuarios.service';
 import * as pedidos from '../../services/pedidos.service';
 import type { UsuarioSesion } from '../../tipos';
 import { entradaInvalida, requiereRol } from '../errores';
-import { validar, filtroProductosSchema } from '../validacion';
+import { validar, pagina, filtroProductosSchema } from '../validacion';
 import * as catalogo from '../../services/catalogo.service';
 import type { QueryResolvers } from '../generated/tipos';
 
@@ -40,12 +40,16 @@ export const Query: QueryResolvers = {
   yo: (_padre, _argumentos, contexto) => contexto.usuario,
 
   /** Spec 007 (D3): pública; solo reseñas completas, de la más nueva a la más vieja. */
-  resenas: () => comentarios.listarResenas(),
+  resenas: (_padre, { limit, offset }) => {
+    const paginacion = pagina({ limit, offset });
+    return comentarios.listarResenas(paginacion);
+  },
 
   /** Spec 009 (D1): todos los usuarios, sin el hash (el mapper no lo tiene). */
-  usuarios: async (_padre, _argumentos, contexto) => {
+  usuarios: async (_padre, { limit, offset }, contexto) => {
     requiereRol(contexto, 'admin');
-    const filas = await usuarios.listar();
+    const paginacion = pagina({ limit, offset });
+    const filas = await usuarios.listar(paginacion);
     return filas.map(({ id, username, rol, nombre }): UsuarioSesion => ({ id, username, rol, nombre }));
   },
 
@@ -64,8 +68,9 @@ export const Query: QueryResolvers = {
   },
 
   /** Spec 002: catálogo público con filtros (tipo, origen, texto, precio máximo). */
-  productos: async (_padre, { filtro }, _contexto) => {
+  productos: async (_padre, { filtro, limit, offset }, _contexto) => {
     const valido = validar(filtroProductosSchema, filtro);
+    const paginacion = pagina({ limit, offset });
     const { tipo, origen, texto, precioMax } = valido ?? {};
     const q = texto ? texto.trim() : undefined;
     return catalogo.listar({
@@ -73,6 +78,8 @@ export const Query: QueryResolvers = {
       variedad: origen ?? undefined,
       q,
       precioMax: precioMax ?? undefined,
+      limite: paginacion.limite,
+      desplazamiento: paginacion.desplazamiento,
     });
   },
 
@@ -83,8 +90,14 @@ export const Query: QueryResolvers = {
   pedido: (_padre, { id }) => pedidos.obtenerFila(id),
 
   /** Spec 006 (D4): barista, mozo o admin; filtros opcionales por mesa y estado. */
-  pedidos: (_padre, { mesaId, estado }, contexto) => {
+  pedidos: (_padre, { mesaId, estado, limit, offset }, contexto) => {
     requiereRol(contexto, 'barista', 'mozo', 'admin');
-    return pedidos.listarFilas({ mesaId: mesaId ?? null, estado: estado ?? null });
+    const paginacion = pagina({ limit, offset });
+    return pedidos.listarFilas({
+      mesaId: mesaId ?? null,
+      estado: estado ?? null,
+      limite: paginacion.limite,
+      desplazamiento: paginacion.desplazamiento,
+    });
   },
 };

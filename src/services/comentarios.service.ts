@@ -32,12 +32,21 @@ export async function listar(): Promise<Comentario[]> {
 /**
  * Reseñas para GraphQL (spec 007, D3): solo las completas, de la más nueva a
  * la más vieja. Una fila vieja con texto o calificación en NULL no rompe la lista.
+ * Paginación con `limite`/`desplazamiento` (spec 014).
  */
-export async function listarResenas(): Promise<Comentario[]> {
+export async function listarResenas({
+  limite,
+  desplazamiento,
+}: {
+  limite: number;
+  desplazamiento: number;
+}): Promise<Comentario[]> {
   const { rows } = await db.query<Comentario>(
     `SELECT * FROM comentarios
      WHERE texto IS NOT NULL AND calificacion IS NOT NULL
-     ORDER BY creado_en DESC, id DESC`
+     ORDER BY creado_en DESC, id DESC
+     LIMIT $1 OFFSET $2`,
+    [limite, desplazamiento]
   );
   return rows;
 }

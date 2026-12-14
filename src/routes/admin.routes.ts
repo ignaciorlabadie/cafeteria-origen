@@ -47,7 +47,7 @@ router.use(requiereRol('admin'));
 /** GET /api/admin/usuarios */
 router.get('/usuarios', async (req, res, next) => {
   try {
-    res.json({ usuarios: await usuarios.listar() });
+    res.json({ usuarios: await usuarios.listar({ limite: 100, desplazamiento: 0 }) });
   } catch (err) {
     next(err);
   }
