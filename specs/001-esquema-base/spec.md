@@ -258,7 +258,7 @@ type ItemPedido { producto: Producto!  cantidad: Int!  subtotal: Int! }
 type Mesa {
   id: ID!
   numero: Int!
-  pedidos(estado: EstadoPedido): [Pedido!]!
+  pedidos(estado: EstadoPedido, limit: Int, offset: Int): [Pedido!]!
 }
 
 type Pedido {
@@ -279,13 +279,13 @@ input ItemPedidoInput { productoId: ID!  cantidad: Int! }
 input NuevoPedidoInput { mesaId: Int  items: [ItemPedidoInput!]! }
 
 type Query {
-  productos(filtro: FiltroProductos): [Producto!]!
+  productos(filtro: FiltroProductos, limit: Int, offset: Int): [Producto!]!
   producto(id: ID!): Producto
   pedido(id: ID!): Pedido
-  pedidos(mesaId: Int, estado: EstadoPedido): [Pedido!]!               # BARISTA, MOZO, ADMIN
-  resenas: [Resena!]!
+  pedidos(mesaId: Int, estado: EstadoPedido, limit: Int, offset: Int): [Pedido!]!   # BARISTA, MOZO, ADMIN
+  resenas(limit: Int, offset: Int): [Resena!]!
   reportePorOrigen(desde: String, hasta: String): [ReporteOrigen!]!    # ADMIN
-  usuarios: [Usuario!]!                                                # ADMIN
+  usuarios(limit: Int, offset: Int): [Usuario!]!                                   # ADMIN
   yo: Usuario
 }
 

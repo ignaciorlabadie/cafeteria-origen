@@ -7,7 +7,11 @@ import type { RequestHandler } from 'express';
 
 import { crearContexto, type Contexto } from './contexto';
 import { crearResolvers } from './resolvers';
-import { crearFormatError, reglasDeValidacion } from './seguridad';
+import {
+  crearFormatError,
+  reglasDeValidacion,
+  pluginDeCosto,
+} from './seguridad';
 
 /**
  * Servidor GraphQL (spec 001).
@@ -54,7 +58,10 @@ export function crearServidorGraphQL(opciones: OpcionesServidor = {}): ApolloSer
     // Sandbox. Se decide acá, explícitamente, y no por el valor por defecto de
     // Apollo (que mira el NODE_ENV del proceso).
     introspection: !esProduccion,
-    plugins: esProduccion ? [ApolloServerPluginLandingPageDisabled()] : [],
+    plugins: [
+      ...(esProduccion ? [ApolloServerPluginLandingPageDisabled()] : []),
+      pluginDeCosto,
+    ],
   });
 }
 
