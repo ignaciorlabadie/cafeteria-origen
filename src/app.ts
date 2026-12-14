@@ -5,13 +5,7 @@ import helmet from 'helmet';
 import config from './config';
 import { emitirTokenCsrf, verificarCsrf } from './middleware/csrf';
 import { rutaNoEncontrada, manejadorErrores } from './middleware/errores';
-import authRoutes from './routes/auth.routes';
-import productosRoutes from './routes/productos.routes';
-import pedidosRoutes from './routes/pedidos.routes';
-import reportesRoutes from './routes/reportes.routes';
-import comentariosRoutes from './routes/comentarios.routes';
 import adminRoutes from './routes/admin.routes';
-import debugRoutes from './routes/debug.routes';
 import { iniciarGraphQL } from './graphql/servidor';
 import { LIMITE_CUERPO_GRAPHQL, manejarCuerpoGrande } from './graphql/seguridad';
 
@@ -65,13 +59,7 @@ app.get('/api/salud', (req, res) => {
   res.json({ ok: true, servicio: 'cafeteria-origen', hora: new Date().toISOString() });
 });
 
-app.use('/api/auth', authRoutes);
-app.use('/api/productos', productosRoutes);
-app.use('/api/pedidos', pedidosRoutes);
-app.use('/api/reportes', reportesRoutes);
-app.use('/api/comentarios', comentariosRoutes);
 app.use('/api/admin', adminRoutes);
-app.use('/api/_diagnostico', debugRoutes);
 
 // --- API GraphQL (spec 001) ---------------------------------------------------
 // Va después de express.json y de verificarCsrf: /graphql NO está exento del

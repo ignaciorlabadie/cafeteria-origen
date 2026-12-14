@@ -1,4 +1,4 @@
-import { defineConfig, devices } from '@playwright/test'
+import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
@@ -18,11 +18,22 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: 'npm run dev',
-      cwd: '../backend',
-      url: 'http://localhost:3000/',
+      // Servidor E2E de la raíz (NODE_ENV=test, PGlite en memoria)
+      command: 'npm run e2e:servidor',
+      cwd: '..',
+      url: 'http://localhost:3000/api/salud',
       reuseExistingServer: false,
-      env: { ...(process.env as Record<string, string>), NODE_ENV: 'test' },
+      env: {
+        ...(process.env as Record<string, string>),
+        NODE_ENV: 'test',
+        PORT: '3000',
+        SESSION_SECRET: 'e2e-solo-para-tests-no-usar-en-produccion',
+        SEED_ADMIN_PASSWORD: 'e2e-admin-2026',
+        SEED_VALENTINA_PASSWORD: 'e2e-valentina-2026',
+        SEED_BARISTA_PASSWORD: 'e2e-barista-2026',
+        SEED_MOZO_PASSWORD: 'e2e-mozo-2026',
+        SEED_CLIENTE_PASSWORD: 'e2e-cliente-2026',
+      },
       timeout: 120_000,
     },
     {
@@ -33,4 +44,4 @@ export default defineConfig({
       timeout: 120_000,
     },
   ],
-})
+});

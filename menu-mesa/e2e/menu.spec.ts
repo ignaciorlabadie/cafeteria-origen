@@ -26,3 +26,4 @@ test.describe('Menú de productos', () => {
     ).toBeEnabled()
   })
 })
+

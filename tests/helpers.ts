@@ -97,12 +97,17 @@ export async function deleteConToken(agenteHttp: Agente, url: string) {
   return agenteHttp.delete(urlConToken);
 }
 
-/** Inicia sesión con un usuario de prueba. */
+/** Inicia sesión con un usuario de prueba. Usa GraphQL (ver login() más arriba). */
 export async function login(agenteHttp: Agente, username: string, password: string) {
   const token = await tokenCsrf(agenteHttp);
-  const cuerpo: Cuerpo = { username, password };
-  if (token) cuerpo._csrf = token;
-  return agenteHttp.post('/api/auth/login').send(cuerpo);
+  const peticion = agenteHttp
+    .post('/graphql')
+    .set('Content-Type', 'application/json');
+  if (token) peticion.set('X-CSRF-Token', token ?? '');
+  return peticion.send(JSON.stringify({
+    query: 'mutation Login($u: String!, $c: String!) { login(usuario: $u, contrasena: $c) { id usuario rol } }',
+    variables: { u: username, c: password },
+  }));
 }
 
 /**
@@ -110,8 +115,11 @@ export async function login(agenteHttp: Agente, username: string, password: stri
  * Se usa en los tests para no depender de los ids concretos.
  */
 export async function productoPorNombre(nombre: string): Promise<ProductoConPrecio> {
-  const res = await agente().get('/api/productos');
-  const productos: ProductoConPrecio[] = res.body.productos || [];
+  const res = await agente()
+    .post('/graphql')
+    .set('Content-Type', 'application/json')
+    .send(JSON.stringify({ query: 'query Productos { productos { id nombre tipo tamanio gramosCafe variedad { nombre } precio } }' }));
+  const productos: ProductoConPrecio[] = res.body?.data?.productos || [];
   const encontrado = productos.find((p) => p.nombre === nombre);
   if (!encontrado) throw new Error(`El producto "${nombre}" no está en el catálogo`);
   return encontrado;
