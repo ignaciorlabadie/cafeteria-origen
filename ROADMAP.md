@@ -107,7 +107,7 @@ Además: migrar `tests/seguridad*.test.ts` a GraphQL y ampliar `scripts/check-se
 | Spec | Contenido | Estado | Dueño |
 |---|---|---|---|
 | 019-front-cliente | `public/js/graphql.js` (`consultar`), migrar `app.js`, login de reseñas, carrito sin totales | ✅ Mergeada (#42 spec, #43 implementación) | Ignacio (reasignada el 12/12) |
-| 020-barra | `barra.html`: cola en una consulta, avanzar estado, polling 10 s | 📝 Spec aprobada (#33); ya se puede implementar (006 y 019 mergeadas). Al implementarla, sacar el `test.fixme` de `e2e/barra.spec.ts` | Juan |
+| 020-barra | `barra.html`: cola en una consulta, avanzar estado, polling 10 s | ✅ Mergeada (PR #52) | Juan |
 | 021-front-admin | Migrar `admin.js` (imágenes siguen por REST) | ⬜ | Ramiro |
 | 022-e2e | Playwright: cliente envía pedido; barista lo pasa a LISTO. Incluye la T020 de la 023: adaptar `menu-mesa/e2e/` (`playwright.config.ts` y `helpers.ts`) a `resetear`/`sembrar` por `/graphql` y medir SC-003. **También incluye los tests `019 CA-11` a `019 CA-14`** (excepción justificada en la spec 019) | ✅ Mergeada (#46 spec, #49 implementación); los tests de la barra quedan en `test.fixme` hasta la 020 | Emmanuel |
 | 023-menu-mesa-graphql (opcional) | Menú de mesa React del TP3 en `menu-mesa/`, con MSW GraphQL (+10) | ✅ Mergeada (#36); T020 movida a la 022 | Ignacio |
