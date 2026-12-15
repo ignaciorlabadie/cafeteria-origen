@@ -249,6 +249,32 @@ Control `GQL-05`.
 
 ---
 
+## Falla 30 — Autorización por campo ausente
+
+- **Qué es**: `pedido(id)` es pública (un cliente sigue su pedido por id), pero desde ahí se puede
+  navegar `pedido { mesa { pedidos } }`. `Mesa.pedidos` expone la cola de una mesa y es dato del
+  personal. Sin control en ese resolver de campo, cualquier anónimo/cliente que conozca un id de
+  pedido ve los pedidos de toda la mesa (la autorización de la query raíz no alcanza).
+- **Cómo se observó**: con el servidor levantado (`npm run dev`) se creó un pedido en la mesa 3 y se
+  consultó como anónimo:
+  `query { pedido(id: "1") { id estado mesa { numero pedidos { id estado } } } }`. Antes del
+  control devolvía la lista de pedidos de la mesa; el dato sensible se filtraba por la relación, no
+  por la raíz.
+- **Cómo se corrigió**: `src/graphql/resolvers/Mesa.ts` exige rol en el resolver del campo, antes de
+  consultar la base:
+  `requiereRol(contexto, 'barista', 'mozo', 'admin');` y recién después carga la lista (vía
+  DataLoader). El error se propaga de forma estándar (campo no nulo → `mesa: null`) sin romper
+  `pedido.id/estado`. La raíz `pedidos` y `cambiarEstadoPedido` mantienen su propio control
+  (`src/graphql/resolvers/Query.ts:88-92`, `Mutation.ts`).
+- **Qué test lo cubre**: `tests/graphql/seguridad-auth-campo.test.ts` (CA-1/2 anónimo-cliente →
+  `UNAUTHENTICATED`/`FORBIDDEN` con `mesa: null` y sin ids filtrados; CA-3 barista/mozo/admin ven la
+  cola; CA-4/5/6 raíz y mutación protegidas). Control estático `GQL-13` en
+  `scripts/check-security.ts` (`npm run check:security`).
+- **Qué cambiaría en producción**: modelar autorización por campo como regla por defecto (deny-by-default)
+  sobre tipos sensibles, revisar también otras relaciones que cuelguen de tipos públicos, registrar
+  intentos rechazados y agregar pruebas de acceso por rol para cada campo nuevo en CI.
+
+---
 ## Falla 31 · Sugerencias que filtran el esquema
 
 **Qué es.** Cuando una consulta pide un campo que no existe, `graphql` responde con sugerencias:

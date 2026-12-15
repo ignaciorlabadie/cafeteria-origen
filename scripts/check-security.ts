@@ -716,6 +716,16 @@ const CONTROLES: Control[] = [
     critico: true,
   },
   {
+    id: 'GQL-13',
+    categoria: 'GraphQL',
+    titulo: 'Autorización por campo en Mesa.pedidos (falla 30)',
+    detalle: 'El resolver de Mesa.pedidos debe exigir rol con requiereRol.',
+    tipo: 'presente',
+    archivos: ['src/graphql/resolvers/Mesa.ts'],
+    patron: /requiereRol\s*\(/,
+    critico: true,
+  },
+  {
     id: 'DOM-01',
     categoria: 'Dominio',
     titulo: 'El precio se calcula solo con calcularPrecio() (spec 003)',

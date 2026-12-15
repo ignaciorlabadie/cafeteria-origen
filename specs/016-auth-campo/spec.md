@@ -49,7 +49,7 @@ conozca el id de un pedido. Es la falla 30: *autorización por campo ausente*.
   `cambiarEstadoPedido(id: "1", estado: EN_PREPARACION)`, **entonces** recibe `UNAUTHENTICATED`,
   `FORBIDDEN` y `FORBIDDEN` respectivamente (la mutación es solo BARISTA/ADMIN).
 - **CA-7**: **Dado** el código, **cuando** se corre `npm run check:security`, **entonces** el control
-  `GQL-09` verifica que el resolver de `Mesa.pedidos` llama a `requiereRol` y el checklist queda en
+  `GQL-13` verifica que el resolver de `Mesa.pedidos` llama a `requiereRol` y el checklist queda en
   verde.
 - **CA-8**: **Dado** el resultado de CA-1 y CA-2, **cuando** se revisa la respuesta completa,
   **entonces** no aparece ningún `id` de pedido de la mesa (ni en `data` ni en un mensaje de error):

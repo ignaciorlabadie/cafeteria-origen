@@ -3,7 +3,7 @@
 > Único lugar para saber en qué fase está el trabajo y qué sigue.
 > Si una tarea no está en `specs/NNN-nombre/spec.md`, no se implementa.
 >
-> Entrega: **21/12/2026** · Herramienta SDD: **Spec-Kit** · Última actualización: 14/12/2026
+> Entrega: **21/12/2026** · Herramienta SDD: **Spec-Kit** · Última actualización: 15/12/2026
 
 ## Cómo trabaja el equipo
 
@@ -48,7 +48,7 @@ El 12/12 Ignacio tomó la 019 (cliente `graphql.js`) para destrabar la 020, la 0
 | 2 · Funcionalidades | 10–15/12 | Specs 002–010 | ✅ 002 a 010 mergeadas |
 | 3 · Seguridad GraphQL | 14–17/12 | Fallas 25–32 (specs 011–018) + batería TP4 migrada | 🚧 7 de 8 mergeadas (#22–#27, #31, 014 en #45 y #48); batería TP4 migrada; falta la 016 (spec aprobada en #32) |
 | 4 · Front | 15–18/12 | `graphql.js`, `barra.html`, admin, E2E Playwright | 🚧 019 (#42, #43), 022 (#46, #49) y 023 opcional (#36) mergeadas; spec 020 aprobada (#33), sin implementar; 021 sin spec |
-| 5 · Cierre | 18–21/12 | Documentación, bitácora, sesiones, video, `dev` → `main` | 🚧 Video y bitácora listos; README en PR; faltan reflexiones 28 y 30, `REST-VS-GRAPHQL.md`, 3.ª sesión y PR final |
+| 5 · Cierre | 18–21/12 | Documentación, bitácora, sesiones, video, `dev` → `main` | 🚧 Video y bitácora listos; README en PR; faltan reflexiones 28, `REST-VS-GRAPHQL.md`, 3.ª sesión y PR final |
 
 ## Fase 0 — Infraestructura
 
@@ -96,7 +96,7 @@ Al cerrar la fase: migrar `tests/{productos,pedidos,auth,reportes}.test.ts` a `/
 | 013-profundidad | 27 | Profundidad máxima 6 | ✅ Mergeada | Ignacio |
 | 014-costo | 28 | Límite de costo + `limit` máximo | ✅ Mergeada (#45 spec, #48 implementación) | Emmanuel |
 | 015-batching | 29 | Batching deshabilitado (o máx. 5) | ✅ Mergeada | Ignacio |
-| 016-auth-campo | 30 | Rol controlado en `Mesa.pedidos` y campos sensibles | 📝 Spec aprobada (#32); falta el ciclo rojo → verde (ya desbloqueada: la 006 está mergeada) | Juan |
+| 016-auth-campo | 30 | Rol controlado en `Mesa.pedidos` y campos sensibles | ✅ Mergeada (#51) | Juan |
 | 017-sugerencias | 31 | Sin "Did you mean" en producción | ✅ Mergeada | Ignacio |
 | 018-tamano | 32 | Body máximo 100 KB | ✅ Mergeada | Ignacio |
 
