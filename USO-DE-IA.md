@@ -252,6 +252,27 @@ entradas, y al menos 2 sobre las fallas 25 a 32.
   sin validar tipos.  
 ---
 
+## 15. Spec 016 con ID de control duplicado y sin rojo honesto por guard ya implementado
+
+- **Qué se pidió**: implementar la 016 (autorización por campo, falla 30) con el test de seguridad y
+  el control estático que pedía la spec.
+- **Qué devolvió**: la spec/plan/tasks indicaban agregar el control `GQL-09` para `Mesa.pedidos`; además,
+  al escribir los tests CA-1..CA-6 todo daba verde de entrada.
+- **Qué estaba mal**: `GQL-09` ya estaba ocupado por la falla 26 (límite de alias) en
+  `scripts/check-security.ts` y también existían `GQL-10/11/12/12b`, así que reutilizar `GQL-09`
+  rompía la convención del checklist. Por otro lado, la 006 ya había dejado
+  `requiereRol` en `src/graphql/resolvers/Mesa.ts`, por lo que los tests de resolver pasaban desde el
+  inicio y `npm run check:security` no quedaba en rojo por “falta de control” (solo evalúa los
+  controles listados).
+- **Cómo se detectó**: revisión de `scripts/check-security.ts` antes de implementar (IDs ya usados) y
+  al correr `npm run test:seguridad`/`npm run check:security`: todo verde sin haber agregado el
+  control nuevo.
+- **Cómo se corrigió**: primero `spec: 016 corregir CA-7` (renombrar `GQL-09` → `GQL-13` en
+  spec/plan/tasks). El rojo se expresó con CA-7 (un test que exige `id: 'GQL-13'` en
+  `scripts/check-security.ts`), que falla mientras el control no existe; en `feat: 016 auth campo
+  (verde)` se agregó el bloque `GQL-13` y `check:security` volvió a pasar (incluyendo el control).
+  También se eliminó un duplicado de `seguridad-auth-campo.test.ts` en el script `test:seguridad`.
+
 ## Pendientes detectados (todavía sin entrada)
 
 Ninguno por ahora.
