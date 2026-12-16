@@ -9,12 +9,39 @@ import { test, expect } from '@playwright/test';
 import type { Browser, Page } from '@playwright/test';
 
 import { passwordDe, type UsuarioE2E } from './credenciales';
-import { capturarOperaciones, prepararBase } from './helpers';
+import { capturarOperaciones, operacion, prepararBase } from './helpers';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
 test.beforeEach(async ({ request }) => {
   await prepararBase(request);
+});
+
+/**
+ * `resetear`/`sembrar` no restauran los roles de los usuarios: si un test
+ * (CA-12) cambia el del mozo, los tests siguientes (barra.spec.ts, 020 CA-4)
+ * lo verían como barista. Limpieza por la API, aunque el test falle.
+ */
+test.afterEach(async ({ request }) => {
+  await operacion(
+    request,
+    'LoginLimpieza',
+    'mutation LoginLimpieza($usuario: String!, $contrasena: String!) { login(usuario: $usuario, contrasena: $contrasena) { rol } }',
+    { usuario: 'admin', contrasena: passwordDe('admin') }
+  );
+  const data = (await operacion(request, 'UsuariosLimpieza', 'query UsuariosLimpieza { usuarios { id usuario rol } }')) as {
+    usuarios: Array<{ id: string; usuario: string; rol: string }>;
+  };
+  const mozo = data.usuarios.find((u) => u.usuario === 'mozo');
+  if (mozo && mozo.rol !== 'MOZO') {
+    await operacion(
+      request,
+      'RestaurarMozo',
+      'mutation RestaurarMozo($usuarioId: ID!, $rol: Rol!) { cambiarRol(usuarioId: $usuarioId, rol: $rol) { rol } }',
+      { usuarioId: mozo.id, rol: 'MOZO' }
+    );
+  }
+  await operacion(request, 'LogoutLimpieza', 'mutation LogoutLimpieza { logout }');
 });
 
 /** PNG mínimo: alcanza con la firma (magic number) que valida el servidor. */
