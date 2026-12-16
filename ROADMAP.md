@@ -49,7 +49,7 @@ El 16/12 Ignacio tomó la 021 y la corrección de la 022.
 | 2 · Funcionalidades | 10–15/12 | Specs 002–010 | ✅ 002 a 010 mergeadas |
 | 3 · Seguridad GraphQL | 14–17/12 | Fallas 25–32 (specs 011–018) + batería TP4 migrada | ✅ 8 de 8 mergeadas (#22–#27, #31, #45, #48, #51); batería TP4 migrada |
 | 4 · Front | 15–18/12 | `graphql.js`, `barra.html`, admin, E2E Playwright | 🚧 019, 020, 022 y 023 mergeadas; 021 y corrección de la 022 listas en ramas locales (`fix/022-e2e`, `feature/021-front-admin`), sin PR |
-| 5 · Cierre | 18–21/12 | Documentación, bitácora, sesiones, video, `dev` → `main` | 🚧 Video, bitácora, README y reflexiones 25–32 listos; faltan kB/tiempos con DevTools en `REST-VS-GRAPHQL.md`, 3.ª sesión y PR final |
+| 5 · Cierre | 18–21/12 | Documentación, bitácora, sesiones, video, `dev` → `main` | 🚧 Video, bitácora, README y reflexiones 25–32 listos; `REST-VS-GRAPHQL.md` listo; faltan 3.ª sesión y PR final |
 
 ## Fase 0 — Infraestructura
 
@@ -119,7 +119,7 @@ Además: migrar `tests/seguridad*.test.ts` a GraphQL y ampliar `scripts/check-se
 |---|---|---|
 | README (levantar, tests por nivel, esquema, ejemplos, SDD, video) | `README.md` | ✅ Mergeado (#50); actualizado con la 021 en `docs/cierre` |
 | Reflexión por falla 25–32 | `SEGURIDAD-GRAPHQL.md` | ✅ 8 de 8 (la 28 en `docs/cierre`) |
-| Ganancias y pérdidas de la migración | `REST-VS-GRAPHQL.md` | 🚧 Cantidad de peticiones GraphQL y temas (caché HTTP, códigos de estado, subida de archivos) listos en `docs/cierre`; faltan kB y tiempos con DevTools |
+| Ganancias y pérdidas de la migración | `REST-VS-GRAPHQL.md` | ✅ Mediciones REST (07/12) y GraphQL (16/12) con DevTools y temas (caché HTTP, códigos de estado, subida de archivos) en `docs/cierre` |
 | Bitácora (≥5 entradas, ≥2 sobre 25–32) — se completa durante todo el TP | `USO-DE-IA.md` | ✅ 22 entradas |
 | ≥3 sesiones exportadas (spec, TDD, seguridad) | `docs/sesiones/` | 🚧 2 de 3 (01 spec, 02 TDD y seguridad) |
 | Video 3–5 min | link en `README.md` | ✅ Grabado; link en el README |
