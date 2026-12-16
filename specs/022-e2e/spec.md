@@ -121,7 +121,11 @@ El nombre de cada test empieza con el criterio de origen (`019 CA-11: …`).
   de `menu-mesa/e2e/` (`menu`, `mobile`, `pedido`) pasan contra el servidor E2E de este repo, con
   `resetear` y `sembrar` por `POST /graphql` en lugar de `/__test__/reset` y `/__test__/seed`.
 - **CA-10** (023 SC-003): **Dado** el menú de mesa, **cuando** carga y cuando se confirma un pedido,
-  **entonces** cada acción hace **exactamente un** `POST /graphql`.
+  **entonces** cada acción hace **exactamente un** `POST /graphql`: la carga, uno con
+  `operationName = MenuProductos`, y la confirmación, uno con `CrearPedido` (los nombres de
+  `menu-mesa/src/api/operaciones.ts`; ese cliente sí manda `operationName`, spec 023).
+  *(Corregido el 16/12: el test buscaba `Productos` o `CatalogoSitio` y aceptaba cualquier
+  cantidad mayor que cero.)*
 
 ### Casos borde
 
