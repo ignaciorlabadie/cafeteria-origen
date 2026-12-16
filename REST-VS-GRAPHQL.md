@@ -42,53 +42,57 @@ envía el pedido (`POST /api/pedidos` → 201, `app.js:64`). Con GraphQL, `csrfP
 ### Después: API GraphQL
 
 Medido el 16/12/2026 igual que la tabla REST: DevTools → Network, *Disable cache*, Docker en
-`http://localhost:8080`, mismo formato `Fetch/XHR / total`. La base no era la misma de la medición
-REST: tenía unos 19 pedidos y 9 usuarios (5 pedidos en la de REST), así que el panel trae **más**
-datos que antes.
+`http://localhost:8080`, mismo formato `Fetch/XHR / total`. **Misma base que la medición REST**:
+volumen recreado (`docker compose down -v`), semilla nueva (5 usuarios, 20 productos, sin reseñas) y
+5 pedidos cargados antes de medir (mesas 1 a 5, 2 × Espresso Mediano Colombia + 1 × Muffin cada
+uno). Se midió en el orden panel → menú → enviar pedido, para que el pedido del último escenario no
+cambiara los datos del panel.
 
 | Escenario | Peticiones (Fetch/XHR / total) | Transferido | Recursos | Finish (sin throttling) | Finish (Slow 4G) |
 |---|---|---|---|---|---|
-| Panel admin: carga inicial después del login (`LoginPanel` + `PanelAdmin`)⁵ | 2 / 6 | 7,1 kB / 60,3 kB | 5,4 kB / 54,8 kB | 139 ms | 2,70 s |
+| Panel admin: carga inicial después del login (`LoginPanel` + `PanelAdmin`)⁵ | 2 / 6 | 4,9 kB / 58,1 kB | 3,2 kB / 52,6 kB | 113 ms | 2,73 s |
 | Panel admin: pestaña *Pedidos* | 0 adicionales | — | — | — | — |
-| Ver los pedidos **con sus ítems** (cola de `barra.html`, `ColaBarra`) | 1 por refresco (10 s) | 1,2 kB | — | 10 ms | 575 ms |
-| Sitio del cliente: carga del menú (`CatalogoSitio`, `ResenasSitio`, `SesionSitio`)⁶ | 3 / 7 | 5,4 kB / 60,3 kB | 2,8 kB / 53,9 kB | 71 ms | 2,06 s |
-| Sitio del cliente: enviar pedido (`CrearPedido`) | 1 | 958 B | 91 B | 37 ms | — |
+| Ver los pedidos **con sus ítems** (cola de `barra.html`, `ColaBarra`)⁶ | 1 por refresco (10 s) | 1,2 kB | — | 10 ms | 575 ms |
+| Sitio del cliente: carga del menú (`CatalogoSitio`, `ResenasSitio`, `SesionSitio`)⁷ | 3 / 7 | 5,3 kB / 60,2 kB | 2,7 kB / 53,9 kB | 109 ms | 2,08 s |
+| Sitio del cliente: enviar pedido (`CrearPedido`) | 1 | 957 B | 90 B | 16 ms | — |
 
-⁵ `LoginPanel` 0,9 kB (9 ms) y `PanelAdmin` 6,2 kB (27 ms). En Slow 4G, 614 y 636 ms.
+⁵ `LoginPanel` 0,9 kB (6 ms) y `PanelAdmin` 4,0 kB (9 ms). En Slow 4G, 623 y 630 ms: van una
+después de la otra (primero el login, después el panel).
 
-⁶ `CatalogoSitio` 3,5 kB (13 ms), `ResenasSitio` 1,0 kB (14 ms) y `SesionSitio` 0,9 kB (11 ms). En
-Slow 4G, 624, 608 y 624 ms: salen en paralelo, así que una petición más casi no suma
-tiempo.
+⁶ Medido durante la spec 020, con otra base; no se repitió en esta medición.
+
+⁷ `CatalogoSitio` 3,5 kB, `ResenasSitio` 0,9 kB y `SesionSitio` 0,9 kB, 10 ms cada una. En Slow 4G,
+624, 608 y 624 ms: salen en paralelo, así que una petición más casi no suma tiempo.
 
 #### Comparación
 
 | Escenario | Peticiones Fetch/XHR | Transferido Fetch/XHR | Finish | Slow 4G |
 |---|---|---|---|---|
-| Panel admin después del login | 10 → **2** | 17,1 kB → **7,1 kB** | 160 → 139 ms | 3,79 → **2,70 s** |
+| Panel admin después del login | 10 → **2** | 17,1 kB → **4,9 kB** | 160 → **113 ms** | 3,79 → **2,73 s** |
 | Pedidos con sus ítems | 6 → **1** | ≈ 6 kB → **1,2 kB** | — | — |
-| Menú del sitio | 2 → 3 | 7,5 kB → **5,4 kB** | 79–118 → 71 ms | 2,01 → 2,06 s |
-| Enviar pedido | 2 → **1** | 2,3 kB → **958 B** | 17 → 37 ms | — |
+| Menú del sitio | 2 → 3 | 7,5 kB → **5,3 kB** | 79–118 → 109 ms | 2,01 → 2,08 s |
+| Enviar pedido | 2 → **1** | 2,3 kB → **957 B** | 17 → 16 ms | — |
 
-- **Panel admin: de 10 peticiones a 2, y de 17,1 kB a 7,1 kB**, aun con casi cuatro veces más
-  pedidos en la base. `PanelAdmin` (spec 021) trae pedidos, catálogo, reporte y usuarios en una sola
-  operación; con REST eran el resumen, los pedidos, los productos, cuatro reportes y los usuarios por
-  separado. En Slow 4G es donde más se nota: de 3,79 s a 2,70 s, porque cada petición paga la
-  latencia de la red. Su costo es 370, lejos del máximo de 10 000 (falla 28).
+- **Panel admin: de 10 peticiones a 2 y de 17,1 kB a 4,9 kB** (un 71 % menos), con los mismos datos.
+  `PanelAdmin` (spec 021) trae pedidos, catálogo, reporte y usuarios en una sola operación; con REST
+  eran el resumen, los pedidos, los productos, cuatro reportes y los usuarios por separado. En
+  Slow 4G es donde más se nota: de 3,79 s a 2,73 s, porque cada petición paga la latencia de la red.
+  Su costo es 370, lejos del máximo de 10 000 (falla 28).
 - **Pedidos con ítems: de 6 peticiones a 1.** Es el N+1 del lado del cliente que motivó la migración:
   con REST, la lista no traía ítems y había que pedir cada pedido; con GraphQL, `ColaBarra` trae
   pedidos, mesa e ítems juntos, y DataLoader evita el N+1 del lado del servidor (tabla siguiente).
-- **Enviar pedido: de 2 a 1, y de 2,3 kB a 958 B.** Ya no hace falta `GET /api/csrf-token` antes de escribir: sin sesión
-  no hay nada que suplantar, y con sesión la cookie `csrf` la pone el login; `graphql.js` la reenvía
-  en `X-CSRF-Token` y `csrfPrevention` de Apollo exige `Content-Type: application/json`. El
-  tiempo dio 37 ms contra 17 ms: con una sola medición en localhost y diferencias de milisegundos no
-  sacamos conclusiones; en una red real pesa más ahorrarse una ida y vuelta entera.
+- **Enviar pedido: de 2 a 1 y de 2,3 kB a 957 B.** Ya no hace falta `GET /api/csrf-token` antes de
+  escribir: sin sesión no hay nada que suplantar, y con sesión la cookie `csrf` la pone el login;
+  `graphql.js` la reenvía en `X-CSRF-Token` y `csrfPrevention` de Apollo exige
+  `Content-Type: application/json`. En localhost el tiempo es el mismo (17 → 16 ms); en una red real
+  pesa ahorrarse una ida y vuelta entera.
 - **Menú: de 2 a 3.** No es una pérdida de la migración sino una función nueva: la 019 agregó el
   login de reseñas y `SesionSitio` pregunta si hay sesión. Las tres consultas son independientes y
   podrían ir en **una** operación con tres campos raíz; se dejaron separadas para que una falla en
-  reseñas no deje sin catálogo. Aun con una petición más, se transfiere menos (7,5 kB → 5,4 kB):
+  reseñas no deje sin catálogo. Aun con una petición más, se transfiere menos (7,5 kB → 5,3 kB):
   `CatalogoSitio` pide solo nombre, tipo, tamaño, precio y origen y transfiere 3,5 kB, contra los
-  6,6 kB de `GET /api/productos` con el objeto completo. En Slow 4G el tiempo quedó igual (2,01 s →
-  2,06 s): las tres consultas salen en paralelo y lo que domina es la latencia, no el tamaño.
+  6,6 kB de `GET /api/productos` con el objeto completo. El tiempo quedó prácticamente igual (Slow 4G
+  2,01 → 2,08 s): las tres consultas salen en paralelo y lo que domina es la latencia, no el tamaño.
   Juntarlas en una operación ahorraría esa diferencia.
 
 #### Consultas SQL: cola con ítems y productos (N+1 vs DataLoader)
