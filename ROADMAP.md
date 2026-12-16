@@ -3,7 +3,7 @@
 > Único lugar para saber en qué fase está el trabajo y qué sigue.
 > Si una tarea no está en `specs/NNN-nombre/spec.md`, no se implementa.
 >
-> Entrega: **21/12/2026** · Herramienta SDD: **Spec-Kit** · Última actualización: 15/12/2026
+> Entrega: **21/12/2026** · Herramienta SDD: **Spec-Kit** · Última actualización: 16/12/2026
 
 ## Cómo trabaja el equipo
 
@@ -38,6 +38,7 @@ queda se reparte entre los otros tres para equilibrar commits:
 | Los tres | | Reflexión de su falla en `SEGURIDAD-GRAPHQL.md` | | Video |
 
 El 12/12 Ignacio tomó la 019 (cliente `graphql.js`) para destrabar la 020, la 021 y la 022.
+El 16/12 Ignacio tomó la 021 y la corrección de la 022.
 
 ## Estado de fases
 
@@ -46,9 +47,9 @@ El 12/12 Ignacio tomó la 019 (cliente `graphql.js`) para destrabar la 020, la 0
 | 0 · Infraestructura | 07–09/12 | Spec-Kit, AGENTS.md, deps, Vitest + PGlite, contador de queries, CI sin Docker | ✅ Mergeada (PR #17) |
 | 1 · Esquema base | 09–10/12 | SDL, codegen, contexto, errores, `formatError`, `/graphql` montado | ✅ Mergeada (#18 spec, #19 implementación) |
 | 2 · Funcionalidades | 10–15/12 | Specs 002–010 | ✅ 002 a 010 mergeadas |
-| 3 · Seguridad GraphQL | 14–17/12 | Fallas 25–32 (specs 011–018) + batería TP4 migrada | 🚧 7 de 8 mergeadas (#22–#27, #31, 014 en #45 y #48); batería TP4 migrada; falta la 016 (spec aprobada en #32) |
-| 4 · Front | 15–18/12 | `graphql.js`, `barra.html`, admin, E2E Playwright | 🚧 019 (#42, #43), 022 (#46, #49) y 023 opcional (#36) mergeadas; spec 020 aprobada (#33), sin implementar; 021 sin spec |
-| 5 · Cierre | 18–21/12 | Documentación, bitácora, sesiones, video, `dev` → `main` | 🚧 Video y bitácora listos; README en PR; faltan reflexiones 28, `REST-VS-GRAPHQL.md`, 3.ª sesión y PR final |
+| 3 · Seguridad GraphQL | 14–17/12 | Fallas 25–32 (specs 011–018) + batería TP4 migrada | ✅ 8 de 8 mergeadas (#22–#27, #31, #45, #48, #51); batería TP4 migrada |
+| 4 · Front | 15–18/12 | `graphql.js`, `barra.html`, admin, E2E Playwright | 🚧 019, 020, 022 y 023 mergeadas; 021 y corrección de la 022 listas en ramas locales (`fix/022-e2e`, `feature/021-front-admin`), sin PR |
+| 5 · Cierre | 18–21/12 | Documentación, bitácora, sesiones, video, `dev` → `main` | 🚧 Video, bitácora, README y reflexiones 25–32 listos; faltan kB/tiempos con DevTools en `REST-VS-GRAPHQL.md`, 3.ª sesión y PR final |
 
 ## Fase 0 — Infraestructura
 
@@ -108,18 +109,18 @@ Además: migrar `tests/seguridad*.test.ts` a GraphQL y ampliar `scripts/check-se
 |---|---|---|---|
 | 019-front-cliente | `public/js/graphql.js` (`consultar`), migrar `app.js`, login de reseñas, carrito sin totales | ✅ Mergeada (#42 spec, #43 implementación) | Ignacio (reasignada el 12/12) |
 | 020-barra | `barra.html`: cola en una consulta, avanzar estado, polling 10 s | ✅ Mergeada (PR #52) | Juan |
-| 021-front-admin | Migrar `admin.js` (imágenes siguen por REST) | ⬜ | Ramiro |
-| 022-e2e | Playwright: cliente envía pedido; barista lo pasa a LISTO. Incluye la T020 de la 023: adaptar `menu-mesa/e2e/` (`playwright.config.ts` y `helpers.ts`) a `resetear`/`sembrar` por `/graphql` y medir SC-003. **También incluye los tests `019 CA-11` a `019 CA-14`** (excepción justificada en la spec 019) | ✅ Mergeada (#46 spec, #49 implementación) | Emmanuel |
+| 021-front-admin | Migrar `admin.js` (imágenes siguen por REST): `PanelAdmin` en una petición, estados, roles, reporte, `probarConexion`, `subirImagen` | 🚧 Spec, rojo y verde en `feature/021-front-admin`; falta PR | Ignacio |
+| 022-e2e | Playwright: cliente envía pedido; barista lo pasa a LISTO. Incluye la T020 de la 023: adaptar `menu-mesa/e2e/` (`playwright.config.ts` y `helpers.ts`) a `resetear`/`sembrar` por `/graphql` y medir SC-003. **También incluye los tests `019 CA-11` a `019 CA-14`** (excepción justificada en la spec 019) | ✅ Mergeada (#46 spec, #49 implementación). 🚧 16/12: 5 tests fallaban y el recorrido de la barista era `fixme`; corregido en `fix/022-e2e` (16/16), falta PR | Emmanuel |
 | 023-menu-mesa-graphql (opcional) | Menú de mesa React del TP3 en `menu-mesa/`, con MSW GraphQL (+10) | ✅ Mergeada (#36); T020 movida a la 022 | Ignacio |
 
 ## Fase 5 — Cierre
 
 | Entregable | Archivo | Estado |
 |---|---|---|
-| README (levantar, tests por nivel, esquema, ejemplos, SDD, video) | `README.md` | 🚧 Reescrito en `docs/readme-final`; se revisa cuando terminen la 016, la 020 y la 021 |
-| Reflexión por falla 25–32 | `SEGURIDAD-GRAPHQL.md` | 🚧 6 de 8 (25, 26, 27, 29, 31, 32); faltan la 28 y la 30, y actualizar la tabla de estado |
-| Ganancias y pérdidas de la migración | `REST-VS-GRAPHQL.md` | 🚧 Mediciones REST tomadas; falta la columna GraphQL y los temas (caché HTTP, códigos de estado, subida de archivos) |
-| Bitácora (≥5 entradas, ≥2 sobre 25–32) — se completa durante todo el TP | `USO-DE-IA.md` | ✅ 14 entradas |
+| README (levantar, tests por nivel, esquema, ejemplos, SDD, video) | `README.md` | ✅ Mergeado (#50); actualizado con la 021 en `docs/cierre` |
+| Reflexión por falla 25–32 | `SEGURIDAD-GRAPHQL.md` | ✅ 8 de 8 (la 28 en `docs/cierre`) |
+| Ganancias y pérdidas de la migración | `REST-VS-GRAPHQL.md` | 🚧 Cantidad de peticiones GraphQL y temas (caché HTTP, códigos de estado, subida de archivos) listos en `docs/cierre`; faltan kB y tiempos con DevTools |
+| Bitácora (≥5 entradas, ≥2 sobre 25–32) — se completa durante todo el TP | `USO-DE-IA.md` | ✅ 22 entradas |
 | ≥3 sesiones exportadas (spec, TDD, seguridad) | `docs/sesiones/` | 🚧 2 de 3 (01 spec, 02 TDD y seguridad) |
 | Video 3–5 min | link en `README.md` | ✅ Grabado; link en el README |
 | PR final `dev` → `main` | — | ⬜ |
