@@ -52,4 +52,4 @@ Los E2E se mergearon sin haber corrido en verde: cinco fallaban y la Historia 3 
 - [x] T018 Corregir CA-4 (U+00A0), 019 CA-12 (capturar antes de enviar), 019 CA-13 (`await`) y
   019 CA-14 (contraseña sembrada)
 - [x] T019 Implementar CA-7, CA-8 y 020 CA-3, CA-4, CA-7, CA-8 en `e2e/barra.spec.ts` (sin `fixme`)
-- [ ] T020 Script `e2e:servidor` sin prefijo `NODE_ENV=` (CA-1 en Windows); correr `npm run test:e2e`
+- [x] T020 Script `e2e:servidor` sin prefijo `NODE_ENV=` (CA-1 en Windows); correr `npm run test:e2e`
