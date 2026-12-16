@@ -22,12 +22,12 @@ Requisito previo: la corrección de la 022 (`fix/022-e2e`) mergeada en `dev`.
 
 ## Fase 2: Implementación en verde
 
-- [ ] T007 `graphql.js`: `window.subirImagen` (D1)
-- [ ] T008 `admin.html`: quitar producto, contraseña y diagnóstico; agregar `#vista-sin-permiso`,
+- [x] T007 `graphql.js`: `window.subirImagen` (D1)
+- [x] T008 `admin.html`: quitar producto, contraseña y diagnóstico; agregar `#vista-sin-permiso`,
   `#pedidos-feedback`, `#usuarios-feedback`, fechas del reporte; scripts en orden
-- [ ] T009 `admin.js`: operaciones constantes (D2), gate por rol (D3), render con `textContent`,
+- [x] T009 `admin.js`: operaciones constantes (D2), gate por rol (D3), render con `textContent`,
   selectores (D4), KPIs (D5), herramientas y subida
-- [ ] T010 Correr `npm run typecheck`, `npm test`, `npm run test:seguridad`, `npm run check:security`
+- [x] T010 Correr `npm run typecheck`, `npm test`, `npm run test:seguridad`, `npm run check:security`
   y `npm run test:e2e`; commitear el verde
 
 ## Fase 3: Cierre
