@@ -34,10 +34,9 @@ test('CA-10: cada acción del menú de mesa hace exactamente un POST /graphql', 
 
   await page.goto('/');
 
-  // Carga del menú: exactamente un POST /graphql
+  // Carga del menú: exactamente un POST /graphql, MenuProductos
   await expect(page.getByRole('heading', { name: 'Café' })).toBeVisible();
-  const cargas = operaciones.filter((o) => o.operationName === 'Productos' || o.operationName === 'CatalogoSitio');
-  expect(cargas.length).toBeGreaterThan(0);
+  expect(operaciones.map((o) => o.operationName)).toEqual(['MenuProductos']);
 
   // Confirmar un pedido: exactamente un POST /graphql con CrearPedido
   await page.getByRole('radio', { name: 'Expreso' }).check();
@@ -48,9 +47,9 @@ test('CA-10: cada acción del menú de mesa hace exactamente un POST /graphql', 
   await page.getByRole('button', { name: 'Agregar', exact: true }).click();
   await page.getByRole('button', { name: 'Confirmar pedido' }).click();
 
-  const despues = operaciones.filter(
-    (o, i) => i >= antes && o.operationName === 'CrearPedido'
-  );
-  expect(despues).toHaveLength(1);
+  // Confirmar: exactamente un POST /graphql más, CrearPedido
+  await expect.poll(() => operaciones.length).toBeGreaterThan(antes);
+  await page.waitForTimeout(500);
+  expect(operaciones.slice(antes).map((o) => o.operationName)).toEqual(['CrearPedido']);
 });
 
