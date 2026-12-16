@@ -110,7 +110,7 @@ Además: migrar `tests/seguridad*.test.ts` a GraphQL y ampliar `scripts/check-se
 | 019-front-cliente | `public/js/graphql.js` (`consultar`), migrar `app.js`, login de reseñas, carrito sin totales | ✅ Mergeada (#42 spec, #43 implementación) | Ignacio (reasignada el 12/12) |
 | 020-barra | `barra.html`: cola en una consulta, avanzar estado, polling 10 s | ✅ Mergeada (PR #52) | Juan |
 | 021-front-admin | Migrar `admin.js` (imágenes siguen por REST): `PanelAdmin` en una petición, estados, roles, reporte, `probarConexion`, `subirImagen` | 🚧 Spec, rojo y verde en `feature/021-front-admin`; falta PR | Ignacio |
-| 022-e2e | Playwright: cliente envía pedido; barista lo pasa a LISTO. Incluye la T020 de la 023: adaptar `menu-mesa/e2e/` (`playwright.config.ts` y `helpers.ts`) a `resetear`/`sembrar` por `/graphql` y medir SC-003. **También incluye los tests `019 CA-11` a `019 CA-14`** (excepción justificada en la spec 019) | ✅ Mergeada (#46 spec, #49 implementación). 🚧 16/12: 5 tests fallaban y el recorrido de la barista era `fixme`; corregido en `fix/022-e2e` (16/16), falta PR | Emmanuel |
+| 022-e2e | Playwright: cliente envía pedido; barista lo pasa a LISTO. Incluye la T020 de la 023: adaptar `menu-mesa/e2e/` (`playwright.config.ts` y `helpers.ts`) a `resetear`/`sembrar` por `/graphql` y medir SC-003. **También incluye los tests `019 CA-11` a `019 CA-14`** (excepción justificada en la spec 019) | ✅ Mergeada (#46 spec, #49 implementación). 🚧 16/12: 5 tests fallaban y el recorrido de la barista era `fixme`; corregido en `fix/022-e2e` (`test:e2e` 16/16 y `test:e2e:menu-mesa` 4/4 sobre el build de producción), falta PR | Emmanuel |
 | 023-menu-mesa-graphql (opcional) | Menú de mesa React del TP3 en `menu-mesa/`, con MSW GraphQL (+10) | ✅ Mergeada (#36); T020 movida a la 022 | Ignacio |
 
 ## Fase 5 — Cierre
@@ -120,7 +120,7 @@ Además: migrar `tests/seguridad*.test.ts` a GraphQL y ampliar `scripts/check-se
 | README (levantar, tests por nivel, esquema, ejemplos, SDD, video) | `README.md` | ✅ Mergeado (#50); actualizado con la 021 en `docs/cierre` |
 | Reflexión por falla 25–32 | `SEGURIDAD-GRAPHQL.md` | ✅ 8 de 8 (la 28 en `docs/cierre`) |
 | Ganancias y pérdidas de la migración | `REST-VS-GRAPHQL.md` | ✅ Mediciones REST (07/12) y GraphQL (16/12) con DevTools y temas (caché HTTP, códigos de estado, subida de archivos) en `docs/cierre` |
-| Bitácora (≥5 entradas, ≥2 sobre 25–32) — se completa durante todo el TP | `USO-DE-IA.md` | ✅ 22 entradas |
+| Bitácora (≥5 entradas, ≥2 sobre 25–32) — se completa durante todo el TP | `USO-DE-IA.md` | ✅ 23 entradas |
 | ≥3 sesiones exportadas (spec, TDD, seguridad) | `docs/sesiones/` | 🚧 2 de 3 (01 spec, 02 TDD y seguridad) |
 | Video 3–5 min | link en `README.md` | ✅ Grabado; link en el README |
 | PR final `dev` → `main` | — | ⬜ |

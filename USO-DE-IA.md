@@ -32,6 +32,7 @@ entradas, y al menos 2 sobre las fallas 25 a 32.
 | 20 | 16/12 | Ignacio · Claude Code | 014 (falla 28) | Evidencia equivocada para la reflexión de la falla 28 |
 | 21 | 16/12 | Ignacio · Claude Code | 021 | Un test E2E dejaba la base sucia y rompía otro test |
 | 22 | 16/12 | Ignacio · Claude Code | 022 | Un commit de spec sin el cambio del plan |
+| 23 | 16/12 | Ignacio · Claude Code | 022 / 023 | Un test laxo escondía que el menú de mesa pedía los productos dos veces |
 ---
 
 ## 1. Dependencia de test dentro de `src/`
@@ -387,6 +388,24 @@ entradas, y al menos 2 sobre las fallas 25 a 32.
 - **Cómo se detectó**: el mensaje de error en la salida del comando, revisado después del commit.
 - **Cómo se corrigió**: se aplicó el cambio con el editor y se enmendó ese commit local (todavía no
   se había compartido). Lección: encadenar el commit solo si el paso anterior terminó bien.
+
+## 23. Un test laxo escondía que el menú de mesa pedía los productos dos veces
+
+- **Qué se pidió**: la 022 CA-10 (023 SC-003): cada acción del menú de mesa hace **exactamente un**
+  `POST /graphql`.
+- **Qué devolvió**: `menu-mesa/e2e/peticiones.spec.ts` filtraba por `Productos` o `CatalogoSitio` y
+  pedía «más de cero».
+- **Qué estaba mal**: la operación se llama `MenuProductos`, así que el test no encontraba nada y
+  fallaba; y aun con el nombre correcto, «más de cero» no verificaba el criterio. Al exigir
+  exactamente una, apareció que la carga hacía **dos** `MenuProductos`: la E2E corría contra
+  `npm run dev` y `StrictMode` de React ejecuta cada efecto dos veces en desarrollo.
+- **Cómo se detectó**: `npm run test:e2e:menu-mesa` el 16/12 (antes no arrancaba en Windows, entrada
+  17), y después el test corregido en rojo.
+- **Cómo se corrigió**: el grupo eligió medir lo que ve el cliente real. `spec: 022 corregir CA-10` y
+  `spec: 022 CA-10 sobre el build de producción`; el test exige `['MenuProductos']` y
+  `['CrearPedido']` (rojo con `npm run dev`); la config de Playwright de `menu-mesa/` pasó a
+  `npm run build` + `vite preview` (verde, 4/4). La alternativa descartada era aceptar dos pedidos en
+  desarrollo y aflojar el criterio.
 
 ## Pendientes detectados (todavía sin entrada)
 
