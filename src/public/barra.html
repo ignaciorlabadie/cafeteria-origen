@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Origen — Cola de la barra</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#9749;</text></svg>">
+</head>
+<body class="admin-body">
+<header class="site-header site-header-plain">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">O</span>
+      <span class="brand-text">
+        <strong>Origen</strong>
+        <small>cola de la barra</small>
+      </span>
+    </a>
+    <nav class="nav">
+      <a href="/">Sitio</a>
+      <a href="/admin.html" class="nav-admin">Panel</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap admin-main">
+  <div class="panel-head">
+    <h1>Cola de la barra</h1>
+    <p id="barra-usuario" class="admin-user"></p>
+  </div>
+
+  <p id="barra-feedback" class="feedback" aria-live="polite"></p>
+
+  <section class="card">
+    <div class="panel-head">
+      <h2>Pedidos en curso</h2>
+      <p class="muted">Se actualiza cada 10 segundos.</p>
+    </div>
+    <div id="cola" class="barra-cola"></div>
+  </section>
+</main>
+
+<script src="/js/graphql.js"></script>
+<script src="/js/barra.js"></script>
+</body>
+</html>

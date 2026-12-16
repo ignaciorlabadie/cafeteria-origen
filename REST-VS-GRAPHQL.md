@@ -44,7 +44,7 @@ envía el pedido (`POST /api/pedidos` → 201, `app.js:64`). Con GraphQL, `csrfP
 | Escenario | Peticiones | Transferido | Finish | Slow 4G |
 |---|---|---|---|---|
 | Panel admin: carga inicial | | | | |
-| Cola de la barra (`barra.html`): pedidos + ítems + mesa | 1 (esperado) | | | |
+| Cola de la barra (`barra.html`): pedidos + ítems + mesa | 1 POST `/graphql` por refresco (10 s) | 1.2 kB | 10 ms | 575 ms |
 | Sitio del cliente: carga del menú | | | | |
 | Sitio del cliente: enviar pedido | | | | |
 

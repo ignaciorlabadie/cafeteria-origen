@@ -229,6 +229,7 @@ entradas, y al menos 2 sobre las fallas 25 a 32.
 - **Cómo se corrigió**: siguiendo AGENTS.md, primero `spec: 019 corregir CA-9` (prohíbe `/api`) y
   recién después el test; el rojo quedó en 21/21. Lección: confirmar que **cada** test del rojo
   falla, no solo que la suite falla.
+---
 
 ## 14. El resolver pasó al loader pero quedó un import muerto (`itemsDe`)
 
@@ -272,6 +273,23 @@ entradas, y al menos 2 sobre las fallas 25 a 32.
   `scripts/check-security.ts`), que falla mientras el control no existe; en `feat: 016 auth campo
   (verde)` se agregó el bloque `GQL-13` y `check:security` volvió a pasar (incluyendo el control).
   También se eliminó un duplicado de `seguridad-auth-campo.test.ts` en el script `test:seguridad`.
+---
+
+  ## 16. Medición de la 020 bloqueada por login del panel en REST inexistente
+
+- **Qué se pidió**: levantar `barra.html` para verificar la cola y tomar la medición DevTools
+  pedida por la spec 020 (`REST-VS-GRAPHQL.md`).
+- **Qué devolvió**: al intentar iniciar sesión desde `/admin.html` (usuario `barista`), la pantalla
+  mostró `No pudimos iniciar sesión: Ruta no encontrada.`
+- **Qué estaba mal**: `src/public/js/admin.js` sigue autenticando por REST (`POST /api/auth/login`),
+  pero esa ruta ya no existe en el servidor migrado a GraphQL; el handler de errores responde 404
+  "Ruta no encontrada". No era un problema de credenciales.
+- **Cómo se detectó**: al probar el login en `/admin.html` durante la verificación manual de la 020;
+  se confirmó revisando `admin.js` (usa `postJSON('/auth/login', ...)`) y que no hay ruta
+  `/api/auth/login` en el backend.
+- **Cómo se corrigió**: se inició sesión en `/` (el formulario del sitio, que usa la mutación GraphQL
+  `login` y deja la cookie de sesión) y luego se abrió `/barra.html` para medir. Queda pendiente
+  migrar el login de `admin.js` a GraphQL (spec 021).
 
 ## Pendientes detectados (todavía sin entrada)
 
