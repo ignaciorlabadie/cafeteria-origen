@@ -37,11 +37,15 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      command: 'npm run dev',
+      // Build de producción (spec 022, CA-10): en `npm run dev`, StrictMode
+      // ejecuta cada efecto dos veces y la carga haría dos MenuProductos.
+      // `vite preview` hereda `server.proxy`, así que /graphql va a :3000.
+      // No se reutiliza un servidor abierto: podría ser el de desarrollo.
+      command: 'npm run build && npx vite preview --port 5173 --strictPort',
       cwd: '.',
       url: 'http://localhost:5173/',
-      reuseExistingServer: !process.env.CI,
-      timeout: 120_000,
+      reuseExistingServer: false,
+      timeout: 180_000,
     },
   ],
 });

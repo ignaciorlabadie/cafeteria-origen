@@ -56,4 +56,4 @@ Los E2E se mergearon sin haber corrido en verde: cinco fallaban y la Historia 3 
 - [x] T021 Spec y plan: CA-10 con los nombres `MenuProductos`/`CrearPedido`, exactamente un POST por
   acción, medido sobre el build de producción del menú de mesa
 - [x] T022 `menu-mesa/e2e/peticiones.spec.ts`: CA-10 exige `['MenuProductos']` y `['CrearPedido']`
-- [ ] T023 `menu-mesa/playwright.config.ts`: `npm run build` + `vite preview --port 5173 --strictPort`
+- [x] T023 `menu-mesa/playwright.config.ts`: `npm run build` + `vite preview --port 5173 --strictPort`
