@@ -123,9 +123,12 @@ El nombre de cada test empieza con el criterio de origen (`019 CA-11: …`).
 - **CA-10** (023 SC-003): **Dado** el menú de mesa, **cuando** carga y cuando se confirma un pedido,
   **entonces** cada acción hace **exactamente un** `POST /graphql`: la carga, uno con
   `operationName = MenuProductos`, y la confirmación, uno con `CrearPedido` (los nombres de
-  `menu-mesa/src/api/operaciones.ts`; ese cliente sí manda `operationName`, spec 023).
-  *(Corregido el 16/12: el test buscaba `Productos` o `CatalogoSitio` y aceptaba cualquier
-  cantidad mayor que cero.)*
+  `menu-mesa/src/api/operaciones.ts`; ese cliente sí manda `operationName`, spec 023). Se mide
+  sobre el **build de producción** del menú (`vite build` + `vite preview`): en desarrollo,
+  `StrictMode` de React ejecuta cada efecto dos veces a propósito y la carga hace dos
+  `MenuProductos`, algo que el cliente real nunca ve. *(Corregido el 16/12: el test buscaba
+  `Productos` o `CatalogoSitio`, aceptaba cualquier cantidad mayor que cero y corría contra
+  `npm run dev`.)*
 
 ### Casos borde
 

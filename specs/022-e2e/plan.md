@@ -100,7 +100,10 @@ de avanzar el reloj; para el error, la ruta responde `route.abort()`.
 `env` (importado de `../e2e/credenciales.ts`). El proxy de Vite ya apunta `/graphql` a
 `localhost:3000`. `helpers.ts` reemplaza `/__test__/reset` y `/__test__/seed` por `prepararBase` contra
 `http://localhost:3000`. Los tests de `menu-mesa/e2e/` no cambian: si alguno falla, se corrige primero
-su spec (023), como dice `AGENTS.md`.
+su spec (023), como dice `AGENTS.md`. El segundo `webServer` levanta el **build de producción**
+(`npm run build` y `vite preview --port 5173 --strictPort`, sin reutilizar un servidor abierto):
+`vite preview` hereda `server.proxy`, así que `/graphql` sigue yendo a `localhost:3000`. Con
+`npm run dev`, `StrictMode` duplica los efectos y CA-10 contaría dos cargas (corrección del 16/12).
 
 **D7 · Orden rojo → verde.** El commit en rojo trae tests, `playwright.config.ts`, helpers y el script
 `test:e2e`; falla porque `e2e:servidor` no existe. El verde agrega `servidor-e2e.ts` y el script
