@@ -21,6 +21,17 @@ entradas, y al menos 2 sobre las fallas 25 a 32.
 | 9 | 11/12 | Ignacio · Claude Code | 023 (opcional) | Tests en rojo que no compilaban, y un amend que metió código en el commit del test |
 | 10 | 12/12 | Juan · OpenCode | 006 | `Mesa.ts` perdió el import de `MesaResolvers` al reemplazar imports |
 | 11 | 12/12 | Juan · OpenCode | 006 (SQLI-01) | `listarFilas` interpolaba el `WHERE` en SQL; lo detectó `check:security` |
+| 12 | 12/12 | Ignacio · Claude Code | 019 | La spec del front dejaba que el carrito calculara el total |
+| 13 | 12/12 | Ignacio · Claude Code | 019 | Un criterio que el código viejo ya cumplía (test que pasaba en rojo) |
+| 14 | 13/12 | Juan · OpenCode | 010 | El resolver pasó al loader pero quedó un import muerto |
+| 15 | 15/12 | Juan · OpenCode | 016 (falla 30) | ID de control duplicado y sin rojo honesto |
+| 16 | 15/12 | Juan · OpenCode | 020 | Medición bloqueada por el login REST del panel |
+| 17 | 16/12 | Ignacio · Claude Code | 022 | Tests E2E mergeados como verdes que nunca habían pasado |
+| 18 | 16/12 | Ignacio · Claude Code | 019 ↔ 022 | Dos specs que se contradecían (`operationName`) |
+| 19 | 16/12 | Ignacio · Claude Code | 020 | La barra borraba el mensaje de error antes de que se viera |
+| 20 | 16/12 | Ignacio · Claude Code | 014 (falla 28) | Evidencia equivocada para la reflexión de la falla 28 |
+| 21 | 16/12 | Ignacio · Claude Code | 021 | Un test E2E dejaba la base sucia y rompía otro test |
+| 22 | 16/12 | Ignacio · Claude Code | 022 | Un commit de spec sin el cambio del plan |
 ---
 
 ## 1. Dependencia de test dentro de `src/`
@@ -289,7 +300,93 @@ entradas, y al menos 2 sobre las fallas 25 a 32.
   `/api/auth/login` en el backend.
 - **Cómo se corrigió**: se inició sesión en `/` (el formulario del sitio, que usa la mutación GraphQL
   `login` y deja la cookie de sesión) y luego se abrió `/barra.html` para medir. Queda pendiente
-  migrar el login de `admin.js` a GraphQL (spec 021).
+  migrar el login de `admin.js` a GraphQL (spec 021). **Resuelto en la spec 021** (panel admin sobre GraphQL).
+
+---
+
+## 17. Tests E2E mergeados como verdes que nunca habían pasado (spec 022)
+
+- **Qué se pidió**: los recorridos E2E de la 022 (cliente que envía un pedido y barista que lo pasa a
+  `LISTO`), con su commit en rojo y su commit en verde.
+- **Qué devolvió**: `e2e/` con cinco tests que fallaban y el recorrido de la barista (CA-7, CA-8 y
+  los cuatro heredados de la 020) como `test.fixme` con `expect(true).toBe(true)`. Se mergeó en #49
+  como «verde».
+- **Qué estaba mal**: CA-4 esperaba un espacio común donde `es-AR` pone U+00A0; 019 CA-13 comparaba
+  dos `Promise` (faltaba `await`); 019 CA-14 usaba la contraseña `'cliente'` porque el proceso de
+  los tests no recibe el `env` del servidor; CA-5 y CA-6 buscaban `operationName` en el cuerpo (ver
+  entrada 18). Además `npm run test:e2e` no arrancaba en Windows (`NODE_ENV=test node …` es sintaxis
+  de sh). El recorrido obligatorio del enunciado no existía.
+- **Cómo se detectó**: al correr `npm run test:e2e` el 16/12 para revisar qué faltaba del TP. La CI
+  no corre los E2E, así que nada lo había frenado.
+- **Cómo se corrigió**: rama `fix/022-e2e`, en el orden de `AGENTS.md`: `spec: 022 corregir CA-1,
+  CA-4, CA-5 y CA-6`, después los tests (con el recorrido de la barista implementado de verdad) y
+  después el código. Quedó 16/16. Lección: un test marcado `fixme` no es un test, y «verde» tiene que
+  significar que se corrió la suite completa.
+
+## 18. Dos specs que se contradecían: `operationName` (019 CA-1 contra 022 CA-5)
+
+- **Qué se pidió**: corregir los E2E de la 022 que buscaban la operación por `operationName`.
+- **Qué devolvió**: el camino directo era agregar `operationName` al cuerpo en `graphql.js`.
+- **Qué estaba mal**: la 019 CA-1 fija que el cuerpo es exactamente `{ query, variables }`, y su test
+  unitario lo verifica con `toEqual`. Cambiar `graphql.js` rompía un criterio aprobado para cumplir
+  otro.
+- **Cómo se detectó**: revisión de la spec 019 y de `tests/unit/graphql-cliente.test.ts` antes de
+  tocar el código.
+- **Cómo se corrigió**: se corrigió la spec más nueva (022 CA-5 y CA-6): el nombre se lee del texto de
+  la query (`mutation CrearPedido(…)`), como hacen MSW y los logs. `capturarOperaciones` usa
+  `nombreDeOperacion`. La 019 no cambió.
+
+## 19. La barra borraba el mensaje de error antes de que se viera (020 CA-7)
+
+- **Qué se pidió**: la cola de la barra (020): ante una transición inválida, mostrar el `message` en
+  `#barra-feedback` y refrescar la cola.
+- **Qué devolvió**: `avanzar` mostraba el error y llamaba a `cargarCola()`, que al terminar bien
+  ejecutaba `limpiarFeedback()`.
+- **Qué estaba mal**: el mensaje se borraba en milisegundos; el usuario nunca lo veía. Lo mismo pasaba
+  con «Pedido actualizado.».
+- **Cómo se detectó**: el E2E de 020 CA-7, al implementarlo de verdad (antes era `fixme`): el feedback
+  estaba vacío.
+- **Cómo se corrigió**: `cargarCola(conservarAviso)`: el refresco que sigue a una mutación conserva el
+  aviso; el del polling lo sigue limpiando. Commit `feat: 022 … (verde)`.
+
+## 20. Evidencia equivocada para la falla 28: la «query Cara» no validaba en el commit viejo
+
+- **Qué se pidió**: escribir la reflexión de la falla 28 en `SEGURIDAD-GRAPHQL.md`, con cómo se
+  observó la falla antes de corregirla.
+- **Qué devolvió**: el agente corrió los tests de la 014 sobre el commit en rojo (`7fef301`) para
+  mostrar el «antes»; fallaban 7 de 11.
+- **Qué estaba mal**: fallaban por `GRAPHQL_VALIDATION_FAILED`: en ese commit el esquema todavía no
+  tenía el argumento `limit`, así que `query Cara` ni siquiera se ejecutaba. Usar eso como «la
+  consulta cara se ejecutaba» habría sido una observación falsa.
+- **Cómo se detectó**: leyendo el detalle del primer test fallido (código recibido) antes de escribir
+  la reflexión.
+- **Cómo se corrigió**: se repitió la observación con una consulta válida en ese esquema
+  (`pedidos { mesa { pedidos { items { producto { nombre } } } } }`, sin `limit`) sobre
+  `7fef301~1`, con 60 pedidos en 3 mesas: 6 121 objetos y 133 KB. En el código actual la misma
+  consulta responde `TOO_MANY_REQUESTS` sin ejecutar SQL. Eso es lo que quedó en la reflexión.
+
+## 21. Un test E2E de la 021 dejaba la base sucia y rompía otro test
+
+- **Qué se pidió**: la 021 (panel admin sobre GraphQL), con sus E2E.
+- **Qué devolvió**: `e2e/admin.spec.ts` CA-12 cambia el rol del `mozo` a `BARISTA` y lo verifica.
+  Corrido solo, pasaba.
+- **Qué estaba mal**: `resetear` y `sembrar` no restauran los roles de los usuarios. En la suite
+  completa, `admin.spec.ts` corre antes que `barra.spec.ts`, y 020 CA-4 («el mozo no ve botones»)
+  fallaba porque el mozo ya era barista.
+- **Cómo se detectó**: `npm run test:e2e` completo antes del commit en verde: 28/29.
+- **Cómo se corrigió**: commit propio `test: 021 restaurar el rol del mozo después de cada test`, con
+  un `afterEach` que lo vuelve a `MOZO` por la API aunque el test falle. No se tocó ninguna aserción;
+  se comprobó que, sin el código de la 021, el test seguía en rojo. Quedó 29/29.
+
+## 22. Un commit de spec que no incluía el cambio del plan
+
+- **Qué se pidió**: corregir la spec 022 (spec, plan y tareas) en un solo commit.
+- **Qué devolvió**: el agente editó `plan.md` con un script de Python y commiteó.
+- **Qué estaba mal**: Python no está instalado en la máquina; el script falló, pero el commit se hizo
+  igual, sin el cambio del plan.
+- **Cómo se detectó**: el mensaje de error en la salida del comando, revisado después del commit.
+- **Cómo se corrigió**: se aplicó el cambio con el editor y se enmendó ese commit local (todavía no
+  se había compartido). Lección: encadenar el commit solo si el paso anterior terminó bien.
 
 ## Pendientes detectados (todavía sin entrada)
 
