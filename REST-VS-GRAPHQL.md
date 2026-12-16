@@ -1,7 +1,7 @@
 # REST vs GraphQL — qué ganamos y qué perdimos
 
-> Documento en construcción. Las mediciones REST se tomaron el 07/12/2026, antes de la migración.
-> La columna GraphQL se completa al terminar la Fase 4.
+> Las mediciones REST se tomaron el 07/12/2026, antes de la migración; las de GraphQL, el 16/12/2026.
+> Quedan pendientes los kB y los tiempos de GraphQL con DevTools (ver la nota de la tabla «Después»).
 
 ## Mediciones con DevTools
 
@@ -41,12 +41,35 @@ envía el pedido (`POST /api/pedidos` → 201, `app.js:64`). Con GraphQL, `csrfP
 
 ### Después: API GraphQL
 
-| Escenario | Peticiones | Transferido | Finish | Slow 4G |
-|---|---|---|---|---|
-| Panel admin: carga inicial | | | | |
-| Cola de la barra (`barra.html`): pedidos + ítems + mesa | 1 POST `/graphql` por refresco (10 s) | 1.2 kB | 10 ms | 575 ms |
-| Sitio del cliente: carga del menú | | | | |
-| Sitio del cliente: enviar pedido | | | | |
+**Cantidad de peticiones** medida el 16/12 con Playwright contra el servidor E2E (`npm run test:e2e`,
+PGlite): se cuentan las peticiones Fetch/XHR, que es lo mismo que muestra DevTools con el filtro
+**Fetch/XHR**. Los kB y los tiempos tienen que salir de DevTools con Docker, como la tabla REST, para
+que las dos columnas sean comparables: las celdas «pendiente» se completan así.
+
+| Escenario | Peticiones Fetch/XHR | Operaciones | REST (antes) | Transferido | Finish | Slow 4G |
+|---|---|---|---|---|---|---|
+| Panel admin: carga inicial después del login | **2** | `LoginPanel` + `PanelAdmin` | 10 | pendiente | pendiente | pendiente |
+| Panel admin: pestaña *Pedidos* | 0 adicionales | — | 0 | — | — | — |
+| Ver los pedidos **con sus ítems** (cola de `barra.html`) | **1** por refresco (10 s) | `ColaBarra` | 1 + 5 = 6 | 1,2 kB | 10 ms | 575 ms |
+| Sitio del cliente: carga del menú | **3** | `CatalogoSitio`, `ResenasSitio`, `SesionSitio` | 2 | pendiente | pendiente | pendiente |
+| Sitio del cliente: enviar pedido | **1** | `CrearPedido` | 2 | pendiente | — | — |
+
+- **Panel admin: de 10 peticiones a 2.** `PanelAdmin` (spec 021) trae pedidos, catálogo, reporte y
+  usuarios en una sola operación; con REST eran el resumen, los pedidos, los productos, cuatro
+  reportes y los usuarios por separado. Su costo es 370, lejos del máximo de 10 000 (falla 28).
+- **Pedidos con ítems: de 6 peticiones a 1.** Es el N+1 del lado del cliente que motivó la migración:
+  con REST, la lista no traía ítems y había que pedir cada pedido; con GraphQL, `ColaBarra` trae
+  pedidos, mesa e ítems juntos, y DataLoader evita el N+1 del lado del servidor (tabla siguiente).
+- **Enviar pedido: de 2 a 1.** Ya no hace falta `GET /api/csrf-token` antes de escribir: sin sesión
+  no hay nada que suplantar, y con sesión la cookie `csrf` la pone el login; `graphql.js` la reenvía
+  en `X-CSRF-Token` y `csrfPrevention` de Apollo exige `Content-Type: application/json`.
+- **Menú: de 2 a 3.** No es una pérdida de la migración sino una función nueva: la 019 agregó el
+  login de reseñas y `SesionSitio` pregunta si hay sesión. Las tres consultas son independientes y
+  podrían ir en **una** operación con tres campos raíz; se dejaron separadas para que una falla en
+  reseñas no deje sin catálogo. A cambio, cada respuesta es más chica: `CatalogoSitio` devuelve
+  2,6 kB de cuerpo (solo nombre, tipo, tamaño, precio y origen), mientras que `GET /api/productos`
+  transfería 6,6 kB con el objeto completo. Son medidas distintas (cuerpo contra transferido con
+  cabeceras): la comparación justa sale de DevTools.
 
 #### Consultas SQL: cola con ítems y productos (N+1 vs DataLoader)
 
@@ -60,11 +83,61 @@ Con DataLoader, la cantidad de consultas no depende de N: `pedidos` (1), ítems 
 los pedidos (1) y productos de todos los ítems (1). Para `Mesa.pedidos` alcanza con la
 raíz (1) y una consulta agrupada por estado (1).
 
-## Temas a desarrollar (después de la migración)
+## Qué ganamos y qué perdimos
 
-- **Caché HTTP:** con REST, los `GET` se pueden cachear por URL. Con GraphQL todo es `POST /graphql` y se
-  pierde la caché HTTP del navegador y de los proxies.
-- **Códigos de estado:** pasan de 400/401/403/404/429/500 a HTTP 200 con `errors[].extensions.code`.
-- **Subida de archivos:** queda como única ruta REST (`POST /api/admin/imagenes`).
-- **Cantidad de peticiones:** ver las tablas de arriba.
-- **Sobrecarga de datos:** cada pantalla pide solo los campos que usa.
+### Cantidad de peticiones y datos de más (ganamos)
+
+Ver las tablas de arriba. Cada pantalla pide exactamente los campos que muestra: el menú no pide
+`gramosCafe`, la lista de pedidos del panel no pide ítems y la cola de la barra no pide precios. En
+la pantalla de pedidos pasamos de 6 peticiones a 1, y en el panel de 10 a 2.
+
+### Caché HTTP (perdimos)
+
+Con REST, cada recurso tenía su URL (`GET /api/productos`, `GET /api/comentarios`) y el navegador,
+un proxy o una CDN podían cachearlo con `Cache-Control` y `ETag` sin que la app hiciera nada. Con
+GraphQL todo es `POST /graphql`: los `POST` no se cachean, y aunque se usara `GET` la URL cambia
+con cada consulta y sus variables. El catálogo, que cambia poco y es lo más pedido, hoy se descarga
+entero en cada visita. Para recuperarlo habría que usar caché del lado del cliente (Apollo Client,
+por ejemplo), `GET` con **operaciones persistidas** (un hash fijo por consulta que sí se puede
+cachear) o una caché en el servidor por operación. Ninguna está en el alcance del TP.
+
+### Códigos de estado (perdimos claridad, ganamos un formato único)
+
+Con REST, el código HTTP decía qué pasó: 400, 401, 403, 404, 429, 500. Con GraphQL casi todo
+responde **HTTP 200**, incluso con errores, y el detalle va en `errors[].extensions.code`
+(`BAD_USER_INPUT`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND`, `TOO_MANY_REQUESTS`,
+`INTERNAL_SERVER_ERROR`). Consecuencias que vimos en el TP:
+
+- El front no puede mirar solo `res.ok`: `graphql.js` revisa `errors` en cada respuesta (019).
+- Los monitoreos y los logs que cuentan 4xx/5xx dejan de ver los errores de negocio; hay que
+  contarlos por `extensions.code`.
+- Una respuesta puede ser **parcial**: `data` con lo que salió bien y `errors` con lo que no
+  (por ejemplo, `pedido { mesa { pedidos } }` como anónimo devuelve el pedido con `mesa: null`,
+  falla 30).
+- Algunos errores siguen usando HTTP: validación y costo (400), cuerpo demasiado grande (413) y CSRF
+  (403), porque ocurren antes de ejecutar la operación o fuera de Apollo.
+
+A cambio, todos los errores tienen el mismo formato y un mensaje en castellano apto para el usuario.
+
+### Subida de archivos (la dejamos en REST)
+
+GraphQL no tiene un tipo para archivos. Las opciones son el *multipart request spec* (que obliga a
+aceptar `multipart/form-data` en `/graphql` y debilita la protección CSRF de Apollo, que justamente
+rechaza ese tipo de contenido) o mandar el archivo en base64 dentro de una variable (lo que choca con
+el límite de 100 KB del cuerpo, falla 32). Por eso la subida de imágenes del panel sigue siendo la
+única ruta REST, `POST /api/admin/imagenes`, con las validaciones del TP4: solo admin, CSRF, lista
+blanca de extensiones, *magic number* y 2 MB. En el front la llama `subirImagen` desde `graphql.js`
+(spec 021), para que siga habiendo un solo archivo con `fetch`.
+
+### Superficie de ataque nueva (perdimos)
+
+Un único endpoint que acepta consultas arbitrarias trae fallas que REST no tenía: introspección,
+alias, profundidad, costo, batching, autorización por campo, sugerencias y tamaño del cuerpo (fallas
+25 a 32, ver `SEGURIDAD-GRAPHQL.md`). Con REST, cada ruta hacía una sola cosa con un costo acotado;
+con GraphQL hubo que agregar límites explícitos para cada una de esas dimensiones.
+
+### Contrato tipado (ganamos)
+
+El esquema SDL es la única fuente de verdad: los tipos de TypeScript de los resolvers se generan con
+`npm run codegen`, y los tests de la 021 validan cada operación del panel contra el SDL. Un campo
+mal escrito en el front falla en un test, no en producción.
