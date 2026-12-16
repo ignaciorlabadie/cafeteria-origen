@@ -45,10 +45,11 @@ test('CA-4: cliente envía pedido en mesa 4 → feedback con total y carrito vac
   await page.fill('#pedido-mesa', '4');
   await page.click('#form-pedido button[type="submit"]');
 
-  // Feedback con el total ($ 17.220,00 = 2 × 7360 + 2500) y la mesa
+  // Feedback con el total ($ 17.220,00 = 2 × 7360 + 2500) y la mesa.
+  // es-AR separa «$» del número con U+00A0: \s lo acepta.
   const feedback = page.locator('#pedido-feedback');
   await expect(feedback).toHaveText(
-    /¡Pedido #\d+ recibido! Total \$ 17\.220,00\. Te atendemos en la mesa 4\./
+    /¡Pedido #\d+ recibido! Total \$\s17\.220,00\. Te atendemos en la mesa 4\./
   );
 
   // El carrito queda vacío
@@ -119,6 +120,9 @@ test('019 CA-12: carrito vacío después de enviar; sin carrito no se envía Cre
   page,
   request,
 }) => {
+  // Se escucha desde antes de cargar la página: así se ve si se envió algo.
+  const operaciones = capturarOperaciones(page);
+
   // Con carrito vacío, al intentar enviar se muestra «Agregá al menos un producto.»
   await page.goto('/');
   await page.fill('#pedido-mesa', '4');
@@ -128,7 +132,6 @@ test('019 CA-12: carrito vacío después de enviar; sin carrito no se envía Cre
   await expect(feedback).toHaveText('Agregá al menos un producto.');
 
   // No se envió CrearPedido
-  const operaciones = capturarOperaciones(page);
   const crears = operaciones.filter((o) => o.operationName === 'CrearPedido');
   expect(crears).toHaveLength(0);
 });

@@ -47,9 +47,9 @@ Los E2E se mergearon sin haber corrido en verde: cinco fallaban y la Historia 3 
 
 - [x] T015 Spec: CA-1 multiplataforma, CA-4 con espacio no separable, CA-5/CA-6 leen el nombre del
   texto de la query, contraseñas desde `e2e/credenciales.ts`
-- [ ] T016 `e2e/credenciales.ts` con las contraseñas; `playwright.config.ts` las importa
-- [ ] T017 `capturarOperaciones` toma el nombre de la query; `iniciarSesion` usa `credenciales.ts`
-- [ ] T018 Corregir CA-4 (U+00A0), 019 CA-12 (capturar antes de enviar), 019 CA-13 (`await`) y
+- [x] T016 `e2e/credenciales.ts` con las contraseñas; `playwright.config.ts` las importa
+- [x] T017 `capturarOperaciones` toma el nombre de la query; `iniciarSesion` usa `credenciales.ts`
+- [x] T018 Corregir CA-4 (U+00A0), 019 CA-12 (capturar antes de enviar), 019 CA-13 (`await`) y
   019 CA-14 (contraseña sembrada)
-- [ ] T019 Implementar CA-7, CA-8 y 020 CA-3, CA-4, CA-7, CA-8 en `e2e/barra.spec.ts` (sin `fixme`)
+- [x] T019 Implementar CA-7, CA-8 y 020 CA-3, CA-4, CA-7, CA-8 en `e2e/barra.spec.ts` (sin `fixme`)
 - [ ] T020 Script `e2e:servidor` sin prefijo `NODE_ENV=` (CA-1 en Windows); correr `npm run test:e2e`
