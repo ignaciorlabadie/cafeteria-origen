@@ -5,6 +5,7 @@
  */
 
 import { test, expect } from '@playwright/test';
+import { passwordDe } from './credenciales';
 import { prepararBase } from './helpers';
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -48,21 +49,22 @@ test('019 CA-13: anónimo ve login y no formulario de reseña; al entrar como cl
   await page.fill('#login-contrasena', 'cualquiera');
   await page.click('#form-login button[type="submit"]');
   await page.waitForTimeout(500);
-  const mensajeUsuarioInexistente = page.locator('#login-feedback').textContent();
+  const mensajeUsuarioInexistente = await page.locator('#login-feedback').textContent();
 
   // Intenta login fallido con contraseña incorrecta
   await page.fill('#login-usuario', 'cliente');
   await page.fill('#login-contrasena', 'contraseña-equivocada');
   await page.click('#form-login button[type="submit"]');
   await page.waitForTimeout(500);
-  const mensajeContrasenaIncorrecta = page.locator('#login-feedback').textContent();
+  const mensajeContrasenaIncorrecta = await page.locator('#login-feedback').textContent();
 
-  // El mismo mensaje para ambos casos
+  // El mismo mensaje para ambos casos (y no vacío)
+  expect(mensajeUsuarioInexistente).toBeTruthy();
   expect(mensajeUsuarioInexistente).toBe(mensajeContrasenaIncorrecta);
 
   // Login correcto como cliente
   await page.fill('#login-usuario', 'cliente');
-  await page.fill('#login-contrasena', process.env.SEED_CLIENTE_PASSWORD ?? 'cliente');
+  await page.fill('#login-contrasena', passwordDe('cliente'));
   await page.click('#form-login button[type="submit"]');
 
   // Ahora ve «Hola, …», el formulario de reseña y «Salir»
@@ -79,7 +81,7 @@ test('019 CA-14: reseña con <b>hola</b> se ve como texto literal, sin elemento 
 
   // Inicia sesión como cliente para poder dejar reseña
   await page.fill('#login-usuario', 'cliente');
-  await page.fill('#login-contrasena', process.env.SEED_CLIENTE_PASSWORD ?? 'cliente');
+  await page.fill('#login-contrasena', passwordDe('cliente'));
   await page.click('#form-login button[type="submit"]');
 
   await page.waitForFunction(() => {

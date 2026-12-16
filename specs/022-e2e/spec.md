@@ -45,7 +45,10 @@ arranque con los mismos datos, para que un resultado no dependa del test anterio
 
 - **CA-1**: **Dado** un clon limpio con `npm ci` y el navegador de Playwright instalado, **cuando** se
   ejecuta `npm run test:e2e`, **entonces** Playwright levanta el servidor con `NODE_ENV=test`,
-  `GET /api/salud` responde 200 y la suite corre sin ningún contenedor.
+  `GET /api/salud` responde 200 y la suite corre sin ningún contenedor. Vale en Linux, macOS y
+  Windows: el comando del servidor no puede depender de la sintaxis `VAR=valor comando` de sh
+  (`NODE_ENV` lo fija el `env` del `webServer`). *(Corregido el 16/12: en Windows el script
+  `e2e:servidor` no arrancaba.)*
 - **CA-2**: **Dado** un test que creó un pedido, **cuando** empieza el siguiente test, **entonces** la
   cola de la barra está vacía y el catálogo tiene los 20 productos sembrados.
 - **CA-3**: **Dado** el script del servidor E2E, **cuando** se lo ejecuta con `NODE_ENV` distinto de
@@ -59,13 +62,18 @@ arranque con los mismos datos, para que un resultado no dependa del test anterio
 - **CA-4**: **Dado** el sitio en `/`, **cuando** el cliente agrega dos veces «Espresso Mediano
   Colombia» y una vez «Muffin de chocolate», escribe la mesa 4 y envía, **entonces**
   `#pedido-feedback` muestra «¡Pedido #N recibido! Total $ 17.220,00. Te atendemos en la mesa 4.»
-  (con el formato de moneda `es-AR`) y el carrito queda vacío (cubre **019 CA-12**).
+  (con el formato de moneda `es-AR`, que separa `$` del número con un espacio no separable, U+00A0;
+  el test lo acepta como espacio) y el carrito queda vacío (cubre **019 CA-12**).
 - **CA-5**: **Dado** el envío de CA-4, **cuando** se observan las peticiones, **entonces** hay
-  **exactamente un** `POST /graphql` con `operationName = CrearPedido`, la mesa y los ítems viajan en
-  `variables` (`mesaId: 4`, `productoId: "5"` × 2 y `"19"` × 1) y el texto de la operación no contiene
-  ninguno de esos valores.
+  **exactamente un** `POST /graphql` cuya operación se llama `CrearPedido`, la mesa y los ítems viajan
+  en `variables` (`mesaId: 4`, `productoId: "5"` × 2 y `"19"` × 1) y el texto de la operación no
+  contiene ninguno de esos valores. El nombre de la operación se lee del texto de la query
+  (`mutation CrearPedido(…)`), como lo hacen MSW y los logs: la 019 CA-1 fija que el cuerpo es
+  `{ query, variables }`, sin campo `operationName`. *(Corregido el 16/12: antes pedía
+  `operationName` en el cuerpo, en contradicción con la 019 CA-1.)*
 - **CA-6**: **Dado** la carga del sitio, **cuando** se observan las peticiones, **entonces** el
-  catálogo llega en **un** `POST /graphql` (`CatalogoSitio`) que no pide `gramosCafe`.
+  catálogo llega en **un** `POST /graphql` (`CatalogoSitio`, leído del texto de la query como en
+  CA-5) que no pide `gramosCafe`.
 
 ### Historia 3 · La barista ve el pedido y lo pasa a LISTO (Prioridad: P1) — recorrido 2 del enunciado
 
@@ -113,7 +121,14 @@ El nombre de cada test empieza con el criterio de origen (`019 CA-11: …`).
   de `menu-mesa/e2e/` (`menu`, `mobile`, `pedido`) pasan contra el servidor E2E de este repo, con
   `resetear` y `sembrar` por `POST /graphql` en lugar de `/__test__/reset` y `/__test__/seed`.
 - **CA-10** (023 SC-003): **Dado** el menú de mesa, **cuando** carga y cuando se confirma un pedido,
-  **entonces** cada acción hace **exactamente un** `POST /graphql`.
+  **entonces** cada acción hace **exactamente un** `POST /graphql`: la carga, uno con
+  `operationName = MenuProductos`, y la confirmación, uno con `CrearPedido` (los nombres de
+  `menu-mesa/src/api/operaciones.ts`; ese cliente sí manda `operationName`, spec 023). Se mide
+  sobre el **build de producción** del menú (`vite build` + `vite preview`): en desarrollo,
+  `StrictMode` de React ejecuta cada efecto dos veces a propósito y la carga hace dos
+  `MenuProductos`, algo que el cliente real nunca ve. *(Corregido el 16/12: el test buscaba
+  `Productos` o `CatalogoSitio`, aceptaba cualquier cantidad mayor que cero y corría contra
+  `npm run dev`.)*
 
 ### Casos borde
 
@@ -181,6 +196,11 @@ No hay errores nuevos de la API. Los que se verifican en el navegador:
 ## Supuestos
 
 - La 020 está mergeada antes de implementar esta spec (las Historias 3 y 5 la necesitan).
+- Las contraseñas de prueba viven **una sola vez** en `e2e/credenciales.ts`: la configuración de
+  Playwright las pasa al servidor (`SEED_*_PASSWORD`) y los tests las leen del mismo módulo. El
+  proceso de los tests no recibe el `env` del `webServer`, así que no puede leerlas de
+  `process.env`. *(Agregado el 16/12: 019 CA-13 y CA-14 iniciaban sesión con una contraseña que no
+  era la sembrada.)*
 - La barista inicia sesión desde el formulario del sitio (`index.html`, ya en GraphQL por la 019): la
   cookie de sesión es del sitio y sirve para `barra.html`. Así los E2E no dependen de la 021 (panel
   admin).

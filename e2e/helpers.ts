@@ -8,6 +8,8 @@
 
 import type { APIRequestContext, APIResponse, Page } from '@playwright/test';
 
+import { passwordDe, type UsuarioE2E } from './credenciales';
+
 const ENDPOINT = '/graphql';
 
 /**
@@ -58,16 +60,12 @@ export async function prepararBase(request: APIRequestContext): Promise<void> {
 
 /**
  * Inicia sesión en el sitio completando #form-login y esperando «Hola, …».
- * Devuelve true si el login fue exitoso.
+ * La contraseña sale de e2e/credenciales.ts (la misma que se sembró).
  */
-export async function iniciarSesion(
-  page: Page,
-  usuario: string,
-  password: string
-): Promise<boolean> {
+export async function iniciarSesion(page: Page, usuario: UsuarioE2E): Promise<boolean> {
   await page.goto('/');
   await page.fill('#login-usuario', usuario);
-  await page.fill('#login-contrasena', password);
+  await page.fill('#login-contrasena', passwordDe(usuario));
   await page.click('#form-login button[type="submit"]');
 
   // Espera a que el formulario de login se oculte (sesión activa)
@@ -79,9 +77,16 @@ export async function iniciarSesion(
   return true;
 }
 
+/** Nombre de la operación según su texto: `query Nombre` o `mutation Nombre`. */
+export function nombreDeOperacion(query: string | null): string | null {
+  const coincidencia = /^\s*(?:query|mutation)\s+([A-Za-z_][A-Za-z0-9_]*)/.exec(query ?? '');
+  return coincidencia?.[1] ?? null;
+}
+
 /**
  * Captura todas las peticiones POST /graphql realizadas por la página.
- * Devuelve un array de { operationName, query, variables }.
+ * Devuelve un array de { operationName, query, variables }. El front
+ * (019 CA-1) manda solo { query, variables }: el nombre se lee de la query.
  */
 export function capturarOperaciones(page: Page): Array<{
   operationName: string | null;
@@ -101,7 +106,7 @@ export function capturarOperaciones(page: Page): Array<{
       try {
         const cuerpo = JSON.parse(postData);
         operaciones.push({
-          operationName: cuerpo.operationName ?? null,
+          operationName: cuerpo.operationName ?? nombreDeOperacion(cuerpo.query ?? null),
           query: cuerpo.query ?? null,
           variables: cuerpo.variables ?? null,
         });

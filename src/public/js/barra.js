@@ -167,13 +167,18 @@
     colaEl.appendChild(renderSeccion('En preparación', enPrep));
   }
 
-  function cargarCola() {
+  /**
+   * Trae la cola. Un refresco correcto borra el aviso anterior, salvo que
+   * venga de avanzar un pedido (conservarAviso): ese aviso (éxito o error de
+   * la mutación) tiene que quedar a la vista (020 CA-7).
+   */
+  function cargarCola(conservarAviso) {
     if (cargando) return Promise.resolve();
     cargando = true;
     return consultar(COLA_BARRA)
       .then(function (data) {
         renderCola(data);
-        limpiarFeedback();
+        if (conservarAviso !== true) limpiarFeedback();
       })
       .catch(function (err) {
         mostrarError(err && err.message ? err.message : 'No se pudo cargar la cola.');
@@ -187,11 +192,11 @@
     consultar(AVANZAR_PEDIDO, { id: id, estado: estado })
       .then(function () {
         mostrarOk('Pedido actualizado.');
-        return cargarCola();
+        return cargarCola(true);
       })
       .catch(function (err) {
         mostrarError(err && err.message ? err.message : 'No se pudo cambiar el estado.');
-        return cargarCola();
+        return cargarCola(true);
       })
       .then(function () { boton.disabled = false; });
   }

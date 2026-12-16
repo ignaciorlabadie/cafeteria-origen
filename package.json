@@ -13,7 +13,7 @@
     "test:seguir-pedido": "vitest run --configLoader runner tests/graphql/seguir-pedido.test.ts",
     "test:seguridad": "vitest run --configLoader runner tests/seguridad.test.ts tests/seguridad-login.test.ts tests/seguridad-fuerza-bruta.test.ts tests/graphql/seguridad-introspeccion.test.ts tests/graphql/seguridad-profundidad.test.ts tests/graphql/seguridad-batching.test.ts tests/graphql/seguridad-sugerencias.test.ts tests/graphql/seguridad-tamano.test.ts tests/graphql/seguridad-alias.test.ts tests/graphql/seguridad-costo.test.ts tests/graphql/seguridad-auth-campo.test.ts",
     "test:todo": "vitest run --configLoader runner",
-    "e2e:servidor": "NODE_ENV=test node --import tsx scripts/servidor-e2e.ts",
+    "e2e:servidor": "node --import tsx scripts/servidor-e2e.ts",
     "test:e2e": "playwright test",
     "test:e2e:menu-mesa": "cd menu-mesa && npx playwright test",
     "check:security": "node --import tsx scripts/check-security.ts",

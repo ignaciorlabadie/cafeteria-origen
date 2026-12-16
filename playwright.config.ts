@@ -1,5 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
+import { envSemillas } from './e2e/credenciales';
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
@@ -24,11 +26,7 @@ export default defineConfig({
         NODE_ENV: 'test',
         PORT: '3000',
         SESSION_SECRET: 'e2e-solo-para-tests-no-usar-en-produccion',
-        SEED_ADMIN_PASSWORD: 'e2e-admin-2026',
-        SEED_VALENTINA_PASSWORD: 'e2e-valentina-2026',
-        SEED_BARISTA_PASSWORD: 'e2e-barista-2026',
-        SEED_MOZO_PASSWORD: 'e2e-mozo-2026',
-        SEED_CLIENTE_PASSWORD: 'e2e-cliente-2026',
+        ...envSemillas(),
       },
       timeout: 120_000,
     },

@@ -71,7 +71,9 @@ projects: [{ name: 'chromium', use: devices['Desktop Chrome'] }],
 ```
 
 Las contraseñas viven en un módulo `e2e/credenciales.ts` que importan la config y los tests, para no
-repetirlas.
+repetirlas. El script `e2e:servidor` es `node --import tsx scripts/servidor-e2e.ts`, sin prefijo
+`NODE_ENV=test`: ese prefijo es sintaxis de sh y no corre en Windows; `NODE_ENV` llega por el `env`
+del `webServer` (corrección del 16/12, CA-1).
 
 **D3 · Helpers** (`e2e/helpers.ts`):
 
@@ -82,7 +84,9 @@ repetirlas.
   en `test.beforeEach`.
 - `iniciarSesion(page, usuario)`: completa `#form-login` del sitio y espera «Hola, …».
 - `capturarOperaciones(page)`: escucha `request` y guarda `{ operationName, query, variables }` de cada
-  `POST /graphql` (CA-5, CA-6, CA-7, 020 CA-3, 020 CA-8, CA-10).
+  `POST /graphql` (CA-5, CA-6, CA-7, 020 CA-3, 020 CA-8, CA-10). `operationName` se toma del texto de
+  la query (`query|mutation Nombre`), porque `consultar` (019 CA-1) manda solo `{ query, variables }`
+  (corrección del 16/12).
 
 **D4 · Dos contextos en CA-7.** `browser.newContext()` para la barista: cookies separadas de las del
 cliente, como dos dispositivos.
@@ -96,7 +100,10 @@ de avanzar el reloj; para el error, la ruta responde `route.abort()`.
 `env` (importado de `../e2e/credenciales.ts`). El proxy de Vite ya apunta `/graphql` a
 `localhost:3000`. `helpers.ts` reemplaza `/__test__/reset` y `/__test__/seed` por `prepararBase` contra
 `http://localhost:3000`. Los tests de `menu-mesa/e2e/` no cambian: si alguno falla, se corrige primero
-su spec (023), como dice `AGENTS.md`.
+su spec (023), como dice `AGENTS.md`. El segundo `webServer` levanta el **build de producción**
+(`npm run build` y `vite preview --port 5173 --strictPort`, sin reutilizar un servidor abierto):
+`vite preview` hereda `server.proxy`, así que `/graphql` sigue yendo a `localhost:3000`. Con
+`npm run dev`, `StrictMode` duplica los efectos y CA-10 contaría dos cargas (corrección del 16/12).
 
 **D7 · Orden rojo → verde.** El commit en rojo trae tests, `playwright.config.ts`, helpers y el script
 `test:e2e`; falla porque `e2e:servidor` no existe. El verde agrega `servidor-e2e.ts` y el script

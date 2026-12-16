@@ -39,3 +39,21 @@ Requisito previo: la 020 mergeada en `dev`.
 | CA-7, CA-8, 020 CA-3 a CA-8 | e2e/barra.spec.ts | T010 (y la 020) |
 | 019 CA-11, CA-13, CA-14 | e2e/sitio.spec.ts | T010 (y la 019) |
 | CA-9, CA-10 | menu-mesa/e2e/*.spec.ts | T008, T010 |
+
+## Fase 4: Corrección (16/12)
+
+Los E2E se mergearon sin haber corrido en verde: cinco fallaban y la Historia 3 y la Historia 5 eran
+`test.fixme` vacíos. Orden: `spec: 022 corregir …` → `test: 022 … (rojo)` → `feat: 022 … (verde)`.
+
+- [x] T015 Spec: CA-1 multiplataforma, CA-4 con espacio no separable, CA-5/CA-6 leen el nombre del
+  texto de la query, contraseñas desde `e2e/credenciales.ts`
+- [x] T016 `e2e/credenciales.ts` con las contraseñas; `playwright.config.ts` las importa
+- [x] T017 `capturarOperaciones` toma el nombre de la query; `iniciarSesion` usa `credenciales.ts`
+- [x] T018 Corregir CA-4 (U+00A0), 019 CA-12 (capturar antes de enviar), 019 CA-13 (`await`) y
+  019 CA-14 (contraseña sembrada)
+- [x] T019 Implementar CA-7, CA-8 y 020 CA-3, CA-4, CA-7, CA-8 en `e2e/barra.spec.ts` (sin `fixme`)
+- [x] T020 Script `e2e:servidor` sin prefijo `NODE_ENV=` (CA-1 en Windows); correr `npm run test:e2e`
+- [x] T021 Spec y plan: CA-10 con los nombres `MenuProductos`/`CrearPedido`, exactamente un POST por
+  acción, medido sobre el build de producción del menú de mesa
+- [x] T022 `menu-mesa/e2e/peticiones.spec.ts`: CA-10 exige `['MenuProductos']` y `['CrearPedido']`
+- [x] T023 `menu-mesa/playwright.config.ts`: `npm run build` + `vite preview --port 5173 --strictPort`
