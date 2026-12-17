@@ -9,25 +9,25 @@ Requisito previo: la corrección de la 022 (`fix/022-e2e`) mergeada en `dev`.
 
 ## Fase 1: Tests en rojo
 
-- [ ] T001 [P] [US1] `tests/front-admin.test.ts`: **CA-1** (`GET /admin.html`, orden de scripts, sin
+- [x] T001 [P] [US1] `tests/front-admin.test.ts`: **CA-1** (`GET /admin.html`, orden de scripts, sin
   inline, sin los elementos quitados) y agregarlo al script `test` de `package.json`
-- [ ] T002 [P] [US1] `tests/front-admin.test.ts`: **CA-2** (sin `fetch(`, `innerHTML`, `/api`, `${`;
+- [x] T002 [P] [US1] `tests/front-admin.test.ts`: **CA-2** (sin `fetch(`, `innerHTML`, `/api`, `${`;
   operaciones con nombre)
-- [ ] T003 [P] [US1] `tests/front-admin.test.ts`: **CA-3** (cada operación válida contra el SDL,
+- [x] T003 [P] [US1] `tests/front-admin.test.ts`: **CA-3** (cada operación válida contra el SDL,
   argumentos solo variables, pedidos sin `items`, productos sin `gramosCafe`)
-- [ ] T004 [P] [US5] `tests/unit/subir-imagen.test.ts`: **CA-14** con `node:vm` y un `fetch` falso;
+- [x] T004 [P] [US5] `tests/unit/subir-imagen.test.ts`: **CA-14** con `node:vm` y un `fetch` falso;
   agregarlo al script `test`
-- [ ] T005 [P] [US1–US5] `e2e/admin.spec.ts`: **CA-4** a **CA-13** y **CA-15**
-- [ ] T006 Correr `npm test` y `npm run test:e2e`, confirmar el rojo y commitear
+- [x] T005 [P] [US1–US5] `e2e/admin.spec.ts`: **CA-4** a **CA-13** y **CA-15**
+- [x] T006 Correr `npm test` y `npm run test:e2e`, confirmar el rojo y commitear
 
 ## Fase 2: Implementación en verde
 
-- [ ] T007 `graphql.js`: `window.subirImagen` (D1)
-- [ ] T008 `admin.html`: quitar producto, contraseña y diagnóstico; agregar `#vista-sin-permiso`,
+- [x] T007 `graphql.js`: `window.subirImagen` (D1)
+- [x] T008 `admin.html`: quitar producto, contraseña y diagnóstico; agregar `#vista-sin-permiso`,
   `#pedidos-feedback`, `#usuarios-feedback`, fechas del reporte; scripts en orden
-- [ ] T009 `admin.js`: operaciones constantes (D2), gate por rol (D3), render con `textContent`,
+- [x] T009 `admin.js`: operaciones constantes (D2), gate por rol (D3), render con `textContent`,
   selectores (D4), KPIs (D5), herramientas y subida
-- [ ] T010 Correr `npm run typecheck`, `npm test`, `npm run test:seguridad`, `npm run check:security`
+- [x] T010 Correr `npm run typecheck`, `npm test`, `npm run test:seguridad`, `npm run check:security`
   y `npm run test:e2e`; commitear el verde
 
 ## Fase 3: Cierre

@@ -11,6 +11,9 @@
      fuera del formato GraphQL ({ error }) o si falla la conexión.
    - Reenvía el token anti-CSRF de la cookie `csrf` en X-CSRF-Token (doble
      envío del TP4). La cookie se lee en cada llamada: el login la renueva.
+
+   También expone window.subirImagen(nombre, contenidoBase64) para la única
+   ruta REST que queda, POST /api/admin/imagenes (spec 021).
    ============================================================================= */
 (function () {
   'use strict';
@@ -99,5 +102,45 @@
     });
   }
 
+  /**
+   * Spec 021 (D1): la subida de imágenes del panel es la única ruta REST que
+   * queda (POST /api/admin/imagenes). Vive acá para que este siga siendo el
+   * único archivo del front con fetch. Resuelve con { url } o rechaza con
+   * Error { message, code } como consultar.
+   */
+  function subirImagen(nombre, contenidoBase64) {
+    var headers = { 'Content-Type': 'application/json' };
+    var token = leerCookie('csrf');
+    if (token) headers['X-CSRF-Token'] = token;
+
+    var pedido = fetch('/api/admin/imagenes', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: headers,
+      body: JSON.stringify({ nombre: nombre, contenidoBase64: contenidoBase64 }),
+    }).then(function (res) {
+      return res.json().then(function (cuerpo) {
+        return { status: res.status, cuerpo: cuerpo };
+      });
+    });
+
+    return pedido.then(
+      function (respuesta) {
+        var cuerpo = respuesta.cuerpo;
+        if (cuerpo && typeof cuerpo.error === 'string') {
+          throw errorConCodigo(cuerpo.error, CODIGO_POR_ESTADO[respuesta.status] || 'INTERNAL_SERVER_ERROR');
+        }
+        if (respuesta.status >= 200 && respuesta.status < 300 && cuerpo && typeof cuerpo.url === 'string') {
+          return { url: cuerpo.url };
+        }
+        throw errorConCodigo(ERROR_CONEXION, 'INTERNAL_SERVER_ERROR');
+      },
+      function () {
+        throw errorConCodigo(ERROR_CONEXION, 'INTERNAL_SERVER_ERROR');
+      }
+    );
+  }
+
   window.consultar = consultar;
+  window.subirImagen = subirImagen;
 })();
