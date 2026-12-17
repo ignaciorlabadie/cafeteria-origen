@@ -33,6 +33,8 @@ entradas, y al menos 2 sobre las fallas 25 a 32.
 | 21 | 16/12 | Ignacio · Claude Code | 021 | Un test E2E dejaba la base sucia y rompía otro test |
 | 22 | 16/12 | Ignacio · Claude Code | 022 | Un commit de spec sin el cambio del plan |
 | 23 | 16/12 | Ignacio · Claude Code | 022 / 023 | Un test laxo escondía que el menú de mesa pedía los productos dos veces |
+| 24 | 17/12 | Ignacio · Claude Code | 021 | Spec, rojo y verde en la misma rama, sin PR de spec aprobado antes |
+| 25 | 17/12 | Ignacio · Claude Code | 015 (falla 29) | Un criterio de seguridad quedó como `test.todo` después de que se pudo probar |
 ---
 
 ## 1. Dependencia de test dentro de `src/`
@@ -406,6 +408,37 @@ entradas, y al menos 2 sobre las fallas 25 a 32.
   `['CrearPedido']` (rojo con `npm run dev`); la config de Playwright de `menu-mesa/` pasó a
   `npm run build` + `vite preview` (verde, 4/4). La alternativa descartada era aceptar dos pedidos en
   desarrollo y aflojar el criterio.
+
+## 24. Spec, rojo y verde en la misma rama, sin PR de spec aprobado antes
+
+- **Qué se pidió**: el 16/12, terminar la 021 (front admin) con el ciclo SDD → TDD.
+- **Qué devolvió**: el agente hizo los commits en orden (`spec`, `test (rojo)`, `feat (verde)`) pero
+  todos en `feature/021-front-admin`, sin subir la spec a un PR propio antes de implementar.
+- **Qué estaba mal**: el enunciado pide que el grupo **apruebe la spec en un PR antes de
+  implementar**. El orden de los commits era correcto, pero la aprobación no existió: el agente
+  confundió «spec antes que el código en el historial» con «spec aprobada antes que el código».
+- **Cómo se detectó**: el 17/12, al revisar el estado del trabajo contra el PDF del TP: la 021 era la
+  única spec sin PR de spec (las demás pasaron por #18, #42, #45, #46).
+- **Cómo se corrigió**: sin reescribir el historial, se creó `spec/021-front-admin` en el commit de
+  la spec y se abrió su PR (#55), revisado y mergeado antes del PR de la implementación. Lección:
+  el agente no puede dar por aprobada una spec; la aprobación es de otro integrante.
+
+## 25. Un criterio de seguridad quedó como `test.todo` después de que se pudo probar (falla 29)
+
+- **Qué se pidió**: la 015 (batching), cuyo CA-2 dice que un arreglo de 10 `crearPedido` válidos no
+  cambia la cantidad de pedidos en la base.
+- **Qué devolvió**: como la 004 (`crearPedido`) no existía todavía, el plan (D3) dejó el CA-2 como
+  `test.todo` y un sustituto con 10 `logout` que solo revisaba que no hubiera `data`.
+- **Qué estaba mal**: la 004 se mergeó el 11/12 (#38) y nadie volvió a activar el test. El sustituto no
+  verifica el criterio: un `logout` no deja rastro en la base, así que no prueba que las mutaciones
+  no se ejecutaron. `test:seguridad` quedaba «en verde» con 1 `todo`.
+- **Cómo se detectó**: el 17/12, al correr `npm run test:seguridad` para la revisión final
+  (`96 passed | 1 todo`).
+- **Cómo se corrigió**: `test: 015 completar CA-2 con crearPedido` cuenta los pedidos antes y después
+  del arreglo, y agrega un control: la misma mutación sola sí crea un pedido, para que el rechazo no
+  se deba a una entrada inválida. No hubo rojo porque el batching ya estaba deshabilitado, y así se
+  dejó escrito en el commit en lugar de fabricar un rojo. Lección: un `todo` que depende de otra spec
+  se anota en el ROADMAP como pendiente de esa spec.
 
 ## Pendientes detectados (todavía sin entrada)
 
