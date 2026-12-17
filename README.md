@@ -76,6 +76,34 @@ docker compose restart app     # reiniciar tras editar código (src/ está monta
 docker compose down -v         # bajar todo y borrar la base
 ```
 
+### Docker levanta en modo desarrollo (fallas 25 y 31)
+
+`docker-compose.yml` corre la app con `NODE_ENV=development`, igual que en el TP4. **En ese modo la
+introspección y las sugerencias de Apollo están abiertas a propósito**, para poder explorar el esquema
+mientras se desarrolla. Las correcciones de las fallas 25 (introspección) y 31 (sugerencias) se
+activan con `NODE_ENV=production`, como pide el enunciado.
+
+Para verificarlo sin tocar `docker-compose.yml`, se levanta una segunda instancia en producción en el
+puerto 8081, contra la misma base. En producción la app exige `SESSION_SECRET` y no arranca sin él:
+
+```bash
+docker compose run -d --rm --name origen_prod -p 8081:3000 \
+  -e NODE_ENV=production -e SESSION_SECRET=un-secreto-largo-de-prueba-0123456789abcdef app
+
+# Introspección (falla 25) y sugerencias (falla 31): las dos responden GRAPHQL_VALIDATION_FAILED
+curl -s -X POST http://localhost:8081/graphql -H "Content-Type: application/json" \
+  -d '{"query":"query Introspeccion { __schema { queryType { name } } }"}'
+curl -s -X POST http://localhost:8081/graphql -H "Content-Type: application/json" \
+  -d '{"query":"query Sugerencia { productoz { id } }"}'
+
+docker stop origen_prod
+```
+
+En `localhost:8080` (desarrollo), la primera consulta devuelve el esquema. Los tests de las dos fallas
+(`tests/graphql/seguridad-introspeccion.test.ts` y `seguridad-sugerencias.test.ts`, en
+`npm run test:seguridad`) fijan el entorno de producción sin necesitar Docker, y la 017 CA-9 comprueba
+que fuera de producción se conserva el «Did you mean…?».
+
 ### Sin Docker (solo para desarrollar y testear)
 
 ```bash
