@@ -48,8 +48,8 @@ El 16/12 Ignacio tomó la 021 y la corrección de la 022.
 | 1 · Esquema base | 09–10/12 | SDL, codegen, contexto, errores, `formatError`, `/graphql` montado | ✅ Mergeada (#18 spec, #19 implementación) |
 | 2 · Funcionalidades | 10–15/12 | Specs 002–010 | ✅ 002 a 010 mergeadas |
 | 3 · Seguridad GraphQL | 14–17/12 | Fallas 25–32 (specs 011–018) + batería TP4 migrada | ✅ 8 de 8 mergeadas (#22–#27, #31, #45, #48, #51); batería TP4 migrada |
-| 4 · Front | 15–18/12 | `graphql.js`, `barra.html`, admin, E2E Playwright | 🚧 019, 020, 022 (con su corrección, #54) y 023 mergeadas; 021: spec mergeada (#55), implementación en PR |
-| 5 · Cierre | 18–21/12 | Documentación, bitácora, sesiones, video, `dev` → `main` | 🚧 Video, bitácora, README, reflexiones 25–32, `REST-VS-GRAPHQL.md` y 3.ª sesión listos en `docs/cierre` (PR después de la 021); falta el PR final `dev` → `main` |
+| 4 · Front | 15–18/12 | `graphql.js`, `barra.html`, admin, E2E Playwright | ✅ 019 a 023 mergeadas (corrección de la 022 en #54; 021 en #55 spec y #56 implementación) |
+| 5 · Cierre | 18–21/12 | Documentación, bitácora, sesiones, video, `dev` → `main` | 🚧 Video, bitácora, README, reflexiones 25–32, `REST-VS-GRAPHQL.md` y 3.ª sesión listos (PR desde `docs/cierre`); falta el PR final `dev` → `main` |
 
 ## Fase 0 — Infraestructura
 
@@ -109,7 +109,7 @@ Además: migrar `tests/seguridad*.test.ts` a GraphQL y ampliar `scripts/check-se
 |---|---|---|---|
 | 019-front-cliente | `public/js/graphql.js` (`consultar`), migrar `app.js`, login de reseñas, carrito sin totales | ✅ Mergeada (#42 spec, #43 implementación) | Ignacio (reasignada el 12/12) |
 | 020-barra | `barra.html`: cola en una consulta, avanzar estado, polling 10 s | ✅ Mergeada (PR #52) | Juan |
-| 021-front-admin | Migrar `admin.js` (imágenes siguen por REST): `PanelAdmin` en una petición, estados, roles, reporte, `probarConexion`, `subirImagen` | 🚧 Spec mergeada (#55); rojo y verde en PR desde `feature/021-front-admin` | Ignacio |
+| 021-front-admin | Migrar `admin.js` (imágenes siguen por REST): `PanelAdmin` en una petición, estados, roles, reporte, `probarConexion`, `subirImagen` | ✅ Mergeada (#55 spec, #56 implementación) | Ignacio |
 | 022-e2e | Playwright: cliente envía pedido; barista lo pasa a LISTO. Incluye la T020 de la 023: adaptar `menu-mesa/e2e/` (`playwright.config.ts` y `helpers.ts`) a `resetear`/`sembrar` por `/graphql` y medir SC-003. **También incluye los tests `019 CA-11` a `019 CA-14`** (excepción justificada en la spec 019) | ✅ Mergeada (#46 spec, #49 implementación). 🚧 16/12: 5 tests fallaban y el recorrido de la barista era `fixme`; corregido en `fix/022-e2e` (`test:e2e` 16/16 y `test:e2e:menu-mesa` 4/4 sobre el build de producción), mergeado (#54) | Emmanuel |
 | 023-menu-mesa-graphql (opcional) | Menú de mesa React del TP3 en `menu-mesa/`, con MSW GraphQL (+10) | ✅ Mergeada (#36); T020 movida a la 022 | Ignacio |
 
