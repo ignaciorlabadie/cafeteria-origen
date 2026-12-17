@@ -1,7 +1,8 @@
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import request from 'supertest';
 
-import { app, prepararBase } from '../helpers';
+import * as db from '../../src/db';
+import { app, prepararBase, productoPorNombre } from '../helpers';
 
 /**
  * Spec 015 · Falla 29: una petición HTTP lleva una sola operación.
@@ -13,6 +14,11 @@ const MENSAJE_BATCHING = 'No se permite enviar varias operaciones en una misma p
 const MENSAJE_SIN_NOMBRE = 'La petición tiene varias operaciones: indicá cuál ejecutar con operationName.';
 
 const YO = { query: 'query Yo { yo { id } }' };
+
+async function contarPedidos(): Promise<number> {
+  const { rows } = await db.query<{ total: string }>('SELECT COUNT(*) AS total FROM pedidos');
+  return Number(rows[0].total);
+}
 
 function enviar(cuerpo: unknown) {
   return request(app).post('/graphql').set('Content-Type', 'application/json').send(JSON.stringify(cuerpo));
@@ -47,7 +53,26 @@ describe('Spec 015 · batching deshabilitado', () => {
     expect(res.body.errors?.[0]?.extensions?.code).toBe('BAD_REQUEST');
   });
 
-  test.todo('CA-2: con crearPedido (spec 004), la cantidad de pedidos en la base no cambia');
+  test('CA-2: un arreglo de 10 crearPedido válidos no cambia la cantidad de pedidos en la base', async () => {
+    const { id } = await productoPorNombre('Espresso Pocillo Colombia');
+    const crear = {
+      query: 'mutation CrearPedido($input: NuevoPedidoInput!) { crearPedido(input: $input) { id } }',
+      variables: { input: { items: [{ productoId: String(id), cantidad: 1 }] } },
+    };
+    const antes = await contarPedidos();
+
+    const res = await enviar(Array.from({ length: 10 }, () => crear));
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors?.[0]?.extensions?.code).toBe('BAD_REQUEST');
+    expect(await contarPedidos()).toBe(antes);
+
+    // Control: la misma mutación sola sí crea un pedido, así que el arreglo se
+    // rechazó por ser un lote y no por una entrada inválida.
+    const sola = await enviar(crear);
+    expect(sola.body.errors).toBeUndefined();
+    expect(await contarPedidos()).toBe(antes + 1);
+  });
 
   test('CA-3: un arreglo con una sola operación también se rechaza', async () => {
     const res = await enviar([YO]);
