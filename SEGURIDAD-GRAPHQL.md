@@ -9,9 +9,9 @@ cubiertas por `npm run test:seguridad`.
 | 25 · Introspección abierta | [011](specs/011-introspeccion/spec.md) | ✅ Corregida |
 | 26 · Abuso de alias | [012](specs/012-alias-rate/spec.md) | ✅ Corregida |
 | 27 · Consultas profundas | [013](specs/013-profundidad/spec.md) | ✅ Corregida |
-| 28 · Consultas costosas | 014 | ⬜ |
+| 28 · Consultas costosas | [014](specs/014-costo/spec.md) | ✅ Corregida |
 | 29 · Batching sin límite | [015](specs/015-batching/spec.md) | ✅ Corregida |
-| 30 · Autorización por campo | 016 | ⬜ |
+| 30 · Autorización por campo | [016](specs/016-auth-campo/spec.md) | ✅ Corregida |
 | 31 · Sugerencias que filtran el esquema | [017](specs/017-sugerencias/spec.md) | ✅ Corregida |
 | 32 · Cuerpo sin límite | [018](specs/018-tamano/spec.md) | ✅ Corregida |
 
@@ -194,6 +194,77 @@ rechazada en menos de 1 segundo y la introspección completa aceptada. Controles
 - El límite tiene que estar en el servidor y no en el front: el atacante no usa nuestro front.
 - Otra defensa es no exponer ciclos innecesarios en el esquema. Acá `Mesa.pedidos` se mantiene
   porque lo usa el mozo, pero queda protegido por rol (spec 006 y falla 30).
+
+---
+
+## Falla 28 · Consultas costosas
+
+**Qué es.** El límite de profundidad (falla 27) no mide cuánto trabajo pide una consulta. Con pocas
+líneas y profundidad 5 se pueden anidar **listas dentro de listas**: cada pedido trae su mesa, cada
+mesa todos sus pedidos y cada uno de esos pedidos sus ítems. El tamaño de la respuesta crece como
+pedidos × pedidos por mesa × ítems, y además antes de la corrección ninguna lista tenía tope:
+`productos`, `pedidos`, `resenas` y `usuarios` devolvían la tabla entera.
+
+**Cómo se observó** (16/12): sobre el código anterior a la spec 014 (commit `7fef301~1`), con PGlite,
+60 pedidos de 2 ítems repartidos en 3 mesas y sesión de barista, se ejecutó:
+
+```graphql
+query CaraSinLimit { pedidos { mesa { pedidos { items { producto { nombre } } } } } }
+```
+
+Una consulta de 80 caracteres devolvió **6 121 objetos y 133 KB** de JSON. Con 60 pedidos ya hay
+1 200 pedidos repetidos dentro de las mesas; el crecimiento es cuadrático, así que con unos miles de
+pedidos la misma consulta alcanza para dejar al servidor y a la base ocupados. DataLoader (010)
+mantiene bajo el número de consultas SQL (4), pero no reduce la cantidad de objetos que el servidor
+arma y serializa.
+
+**Cómo se corrigió** (`src/graphql/seguridad.ts`, `src/graphql/validacion.ts` y el SDL):
+
+1. **Paginación con tope.** Las listas que crecen con los datos reciben `limit` (1 a 100, por defecto
+   50) y `offset`. Fuera de rango responden `BAD_USER_INPUT` («El límite debe estar entre 1 y 100.»).
+2. **Costo máximo por operación.** `pluginDeCosto` estima el costo en `didResolveOperation`, después de
+   validar y **antes de ejecutar** cualquier resolver, y rechaza lo que supere `COSTO_MAXIMO = 10000`
+   con `TOO_MANY_REQUESTS`:
+
+```ts
+const costo = calcularCosto(schema, document, operation, variables);
+if (costo > COSTO_MAXIMO) {
+  throw new GraphQLError(MENSAJE_COSTO, { extensions: { code: 'TOO_MANY_REQUESTS', http: { status: 400 } } });
+}
+```
+
+El costo de un objeto es 1 + su selección; el de una lista con `limit`, n × (1 + su selección), con n
+acotado a 1–100 (50 si no se indica); `Pedido.items` y `reportePorOrigen` cuentan 20. Los fragmentos
+y los `limit` pasados por variables se cuentan igual. El mensaje es fijo: no dice el costo calculado
+ni repite la operación.
+
+**Antes y después:**
+
+| Consulta | Antes | Después |
+|---|---|---|
+| `CaraSinLimit` (60 pedidos, 3 mesas) | 6 121 objetos, 133 KB | `TOO_MANY_REQUESTS`, 0 consultas SQL |
+| `query Cara`: `pedidos(limit: 100) { mesa { pedidos(limit: 100) { items { producto { nombre } } } } }` | — (no existía `limit`) | costo 410 200 → rechazada |
+| `Limite99` / `Limite100` | — | 9 999 se acepta / 10 200 se rechaza |
+| `ColaBarra` (020) / `PanelAdmin` (021) / `CatalogoSitio` (019) | — | 4 200 / 370 / 100: se aceptan |
+
+**Tests.** `tests/graphql/seguridad-costo.test.ts` (CA-1 a CA-8 y CA-15, CA-16: rechazo sin SQL,
+límites exactos, variables, fragmentos, mutación cara que no crea el pedido, anónimo, HTTP 400, que el
+front no se rechace y que la introspección pase), `tests/unit/costo.test.ts` (el cálculo de cada
+operación de la tabla) y `tests/graphql/paginacion.test.ts`. Controles `GQL-11`, `GQL-12` y `GQL-12b`
+en `npm run check:security`.
+
+**Reflexión para un proyecto real.**
+
+- El costo es una **estimación** antes de ejecutar, no una medición: si cambia el volumen de datos,
+  hay que revisar los pesos (por ejemplo, el 20 asumido para `Pedido.items`). En producción conviene
+  registrar el costo de cada operación para ajustar el límite con datos reales.
+- Un límite por operación no frena a quien manda muchas operaciones baratas seguidas: se complementa
+  con rate limit por cliente que descuente costo (presupuesto por minuto), no solo cantidad de
+  peticiones.
+- Con un front propio y conocido, otra opción más estricta es aceptar solo **operaciones persistidas**
+  (una lista blanca de consultas por hash): el cliente no puede mandar consultas arbitrarias.
+- Paginar con `offset` es simple pero se vuelve lento con tablas grandes; un proyecto real usaría
+  paginación por cursor.
 
 ---
 

@@ -76,6 +76,34 @@ docker compose restart app     # reiniciar tras editar código (src/ está monta
 docker compose down -v         # bajar todo y borrar la base
 ```
 
+### Docker levanta en modo desarrollo (fallas 25 y 31)
+
+`docker-compose.yml` corre la app con `NODE_ENV=development`, igual que en el TP4. **En ese modo la
+introspección y las sugerencias de Apollo están abiertas a propósito**, para poder explorar el esquema
+mientras se desarrolla. Las correcciones de las fallas 25 (introspección) y 31 (sugerencias) se
+activan con `NODE_ENV=production`, como pide el enunciado.
+
+Para verificarlo sin tocar `docker-compose.yml`, se levanta una segunda instancia en producción en el
+puerto 8081, contra la misma base. En producción la app exige `SESSION_SECRET` y no arranca sin él:
+
+```bash
+docker compose run -d --rm --name origen_prod -p 8081:3000 \
+  -e NODE_ENV=production -e SESSION_SECRET=un-secreto-largo-de-prueba-0123456789abcdef app
+
+# Introspección (falla 25) y sugerencias (falla 31): las dos responden GRAPHQL_VALIDATION_FAILED
+curl -s -X POST http://localhost:8081/graphql -H "Content-Type: application/json" \
+  -d '{"query":"query Introspeccion { __schema { queryType { name } } }"}'
+curl -s -X POST http://localhost:8081/graphql -H "Content-Type: application/json" \
+  -d '{"query":"query Sugerencia { productoz { id } }"}'
+
+docker stop origen_prod
+```
+
+En `localhost:8080` (desarrollo), la primera consulta devuelve el esquema. Los tests de las dos fallas
+(`tests/graphql/seguridad-introspeccion.test.ts` y `seguridad-sugerencias.test.ts`, en
+`npm run test:seguridad`) fijan el entorno de producción sin necesitar Docker, y la 017 CA-9 comprueba
+que fuera de producción se conserva el «Did you mean…?».
+
 ### Sin Docker (solo para desarrollar y testear)
 
 ```bash
@@ -110,7 +138,7 @@ Ninguna batería de Vitest necesita Docker: cada una crea una base **PGlite en m
 | Unitarios + integración GraphQL | `npm test` | Reglas de negocio (`calcularPrecio()`, máquina de estados), cada query/mutation con `executeOperation`, errores con `extensions.code`, sesión por HTTP, DataLoader (cuenta las consultas SQL) y el cliente del front |
 | Seguridad | `npm run test:seguridad` | Batería del TP4 migrada a `/graphql` (fallas 1–24) + fallas 25–32 (introspección, alias, profundidad, costo, batching, sugerencias, tamaño) |
 | Análisis estático | `npm run check:security` | Checklist sobre el código: sale con 1 si falta algún control crítico |
-| E2E (Playwright) | `npm run test:e2e` | Recorridos en el navegador contra el servidor real (`NODE_ENV=test`, PGlite): cliente arma y envía un pedido, login, reseñas, barra |
+| E2E (Playwright) | `npm run test:e2e` | Recorridos en el navegador contra el servidor real (`NODE_ENV=test`, PGlite): cliente arma y envía un pedido, la barista lo pasa a `LISTO`, login, reseñas, barra y panel de administración |
 | E2E menú de mesa | `npm run test:e2e:menu-mesa` | Menú de mesa React (`menu-mesa/`) contra el mismo servidor E2E |
 | Todo Vitest | `npm run test:todo` | Todas las baterías de Vitest juntas |
 
@@ -389,7 +417,7 @@ mutation ProbarConexion($host: String!) { probarConexion(host: $host) }
 
 | Método | Ruta | Por qué |
 |---|---|---|
-| `POST` | `/api/admin/imagenes` | Subida de imágenes del panel (`multipart/form-data`; ver `REST-VS-GRAPHQL.md`) |
+| `POST` | `/api/admin/imagenes` | Subida de imágenes del panel: JSON `{ nombre, contenidoBase64 }`, solo admin, con CSRF. Subir archivos por GraphQL agrega riesgos (ver `REST-VS-GRAPHQL.md`). En el front la llama `subirImagen` de `js/graphql.js` (spec 021) |
 | `GET` | `/api/salud` | Healthcheck de Docker |
 | `GET` | `/api/csrf-token` | Token anti-CSRF del TP4 (double-submit) |
 
@@ -472,7 +500,7 @@ cambiaría en un proyecto real) está en [`SEGURIDAD-GRAPHQL.md`](SEGURIDAD-GRAP
 | [007](specs/007-resenas/) · [008](specs/008-sesion/) · [009](specs/009-administracion/) | Reseñas, sesión y administración |
 | [010](specs/010-dataloader/) | DataLoader (sin N+1) |
 | [011](specs/011-introspeccion/) a [018](specs/018-tamano/) | Fallas 25 a 32 |
-| [019](specs/019-front-cliente/) · [020](specs/020-barra/) · [022](specs/022-e2e/) | Front GraphQL, barra y E2E |
+| [019](specs/019-front-cliente/) · [020](specs/020-barra/) · [021](specs/021-front-admin/) · [022](specs/022-e2e/) | Front GraphQL, barra, panel de administración y E2E |
 | [023](specs/023-menu-mesa-graphql/) | Menú de mesa React con GraphQL (opcional) |
 
 ---
