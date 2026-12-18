@@ -107,3 +107,13 @@ export function destruirSesion(req: Request): void {
   const id = cookies.sid;
   if (id) sesiones.delete(id);
 }
+
+/**
+ * Cierra todas las sesiones de un usuario (spec 009, CA-7): un rol quitado no
+ * sobrevive en una sesión abierta.
+ */
+export function cerrarSesionesDe(usuarioId: number): void {
+  for (const [id, sesion] of sesiones) {
+    if (sesion.usuario.id === usuarioId) sesiones.delete(id);
+  }
+}

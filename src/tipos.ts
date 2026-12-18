@@ -43,6 +43,14 @@ export interface ProductoConPrecio extends Producto {
   precio: number;
 }
 
+/** Página para listas paginadas: límite (1-100) y desplazamiento (>= 0) (spec 014, D4). */
+export interface Pagina {
+  /** Máximo de elementos a devolver (entre 1 y 100). */
+  limite: number;
+  /** Elementos a saltar (cero o más). */
+  desplazamiento: number;
+}
+
 /** Fila de la tabla `usuarios`. */
 export interface Usuario {
   id: number;
@@ -117,4 +125,25 @@ declare global {
       sesion?: Sesion;
     }
   }
+}
+
+export type EstadoPedido = 'PENDIENTE' | 'EN_PREPARACION' | 'LISTO' | 'ENTREGADO' | 'CANCELADO';
+
+export interface MesaFila {
+  id: number;
+  numero: number;
+}
+
+/** Fila de pedidos con el número de mesa (LEFT JOIN). */
+export interface PedidoFila extends Pedido {
+  mesa_id: number | null;
+  mesa_numero: number | null;
+}
+
+/** Ítem de un pedido; el producto lo resuelve el DataLoader (spec 010, D4). */
+export interface ItemFila {
+  pedido_id: number;
+  producto_id: number;
+  cantidad: number;
+  precio_unitario: Numerico;
 }

@@ -1,0 +1,3 @@
+# Los scripts de shell deben conservar LF en todos los sistemas:
+# con CRLF, Git Bash falla con "$'\r': command not found".
+*.sh text eol=lf

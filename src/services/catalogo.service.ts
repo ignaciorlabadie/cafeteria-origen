@@ -2,11 +2,16 @@ import * as db from '../db';
 import { calcularPrecio, PRECIO_POR_GRAMO } from '../catalogo';
 import type { DatosProducto, Producto, ProductoConPrecio } from '../tipos';
 
-/** Filtros del menú, tal como llegan en la query string. */
+/** Filtros del menú, tal como llegan en la query string o en el input de GraphQL. */
 export interface FiltrosCatalogo {
   tipo?: string;
   variedad?: string;
   q?: string;
+  /** Precio máximo ya calculado (`calcularPrecio()`), el límite es inclusivo. */
+  precioMax?: number;
+  /** Paginación (spec 014): límite y desplazamiento, validados en el resolver. */
+  limite?: number;
+  desplazamiento?: number;
 }
 
 /** Datos que manda el panel de administración al crear o editar. */
@@ -19,8 +24,8 @@ const TIPOS_VALIDOS: string[] = ['espresso', 'filtrado', 'pasteleria'];
 const VARIEDADES_VALIDAS: string[] = Object.keys(PRECIO_POR_GRAMO);
 
 /** Lista productos aplicando los filtros del menú. */
-export async function listar(filtros: FiltrosCatalogo = {}): Promise<ProductoConPrecio[]> {
-  const { tipo, variedad, q } = filtros;
+export async function listar(filtros: FiltrosCatalogo): Promise<ProductoConPrecio[]> {
+  const { tipo, variedad, q, precioMax, limite, desplazamiento } = filtros;
 
   if (tipo && !TIPOS_VALIDOS.includes(tipo)) return [];
   if (variedad && !VARIEDADES_VALIDAS.includes(variedad)) return [];
@@ -46,13 +51,35 @@ export async function listar(filtros: FiltrosCatalogo = {}): Promise<ProductoCon
     );
   }
 
-  const sql =
+  let sql =
     'SELECT * FROM productos WHERE ' + condiciones.join(' AND ') +
     ' ORDER BY tipo, variedad NULLS FIRST, id';
 
+  // `precioMax` se filtra en memoria (el precio se deriva con `calcularPrecio()`),
+  // así que no se puede acotar con `LIMIT` en SQL sin perder filas que coincidan.
+  // Cuando no hay `precioMax` y se pide paginación, el `LIMIT`/`OFFSET` va en SQL.
+  if ((precioMax === undefined || !Number.isFinite(precioMax)) && limite !== undefined) {
+    valores.push(limite);
+    sql += ' LIMIT $' + valores.length;
+    valores.push(desplazamiento ?? 0);
+    sql += ' OFFSET $' + valores.length;
+  }
+
   const { rows } = await db.query<Producto>(sql, valores);
 
-  return rows.map((p) => ({ ...p, precio: calcularPrecio(p) }));
+  let productos = rows.map((p) => ({ ...p, precio: calcularPrecio(p) }));
+
+  // `precioMax` se filtra en memoria: el precio no está guardado, se deriva
+  // con `calcularPrecio()` (spec 002, D4; spec 003, FR-001).
+  if (precioMax !== undefined && Number.isFinite(precioMax)) {
+    productos = productos.filter((p) => p.precio <= precioMax);
+    // Reaplica la paginación en memoria tras el filtro de precio.
+    const desde = desplazamiento ?? 0;
+    const cantidad = limite ?? productos.length;
+    productos = productos.slice(desde, desde + cantidad);
+  }
+
+  return productos;
 }
 
 /** Obtiene un producto por id. */
@@ -60,9 +87,25 @@ export async function obtener(id: Id): Promise<ProductoConPrecio | null> {
   const idNumerico = Number(id);
   if (!Number.isInteger(idNumerico) || idNumerico <= 0) return null;
 
-  const { rows } = await db.query<Producto>('SELECT * FROM productos WHERE id = $1', [idNumerico]);
+  const { rows } = await db.query<Producto>(
+    'SELECT * FROM productos WHERE id = $1 AND activo = true',
+    [idNumerico]
+  );
   if (!rows[0]) return null;
   return { ...rows[0], precio: calcularPrecio(rows[0]) };
+}
+
+/**
+ * Productos por lote para el DataLoader (spec 010, D1).
+ * Sin filtro `activo`: un ítem viejo puede apuntar a un producto desactivado.
+ */
+export async function productosPorIds(ids: readonly number[]): Promise<ProductoConPrecio[]> {
+  if (ids.length === 0) return [];
+  const { rows } = await db.query<Producto>(
+    'SELECT * FROM productos WHERE id = ANY($1::int[])',
+    [[...ids]]
+  );
+  return rows.map((p) => ({ ...p, precio: Math.round(calcularPrecio(p)) }));
 }
 
 /** Crea un producto nuevo. */

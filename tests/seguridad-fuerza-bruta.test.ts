@@ -9,16 +9,39 @@
  * bloqueando los logins de esa misma suite (y los resultados serían
  * inconsistentes).
  *
- * node --test ejecuta cada archivo en un proceso separado, así que este
+ * Vitest aísla cada archivo en su propio módulo, así que este
  * archivo tiene su propio estado de rate limiting.
  * =============================================================================
  */
 
-import { test, before, after, describe } from 'node:test';
+import { test, beforeAll as before, afterAll as after, describe } from 'vitest';
 import assert from 'node:assert/strict';
 import request from 'supertest';
 
 import { app, prepararBase, crearUsuarioDePrueba, limpiarDatosDePrueba } from './helpers';
+
+const LOGIN = 'mutation Login($u: String!, $c: String!) { login(usuario: $u, contrasena: $c) { id usuario rol } }';
+
+type GraphqlPost = {
+  post: (url: string) => GraphqlSet;
+};
+type GraphqlSet = {
+  set: (k: string, v: string) => GraphqlSend;
+};
+type GraphqlSend = {
+  send: (body: string) => Promise<request.Response>;
+};
+
+function graphqlLogin(cliente: GraphqlPost, username: string, password: string) {
+  return cliente
+    .post('/graphql')
+    .set('Content-Type', 'application/json')
+    .send(JSON.stringify({ query: LOGIN, variables: { u: username, c: password } }));
+}
+
+function codigoDeError(res: request.Response): unknown {
+  return res.body?.errors?.[0]?.extensions?.code;
+}
 
 describe('Seguridad · Fuerza bruta', () => {
   before(async () => {
@@ -35,16 +58,14 @@ describe('Seguridad · Fuerza bruta', () => {
 
     const INTENTOS = 10;
     let bloqueado = false;
-    let statusBloqueo = null;
+    let codigoBloqueo: unknown = null;
 
     for (let i = 0; i < INTENTOS; i++) {
-      const res = await request(app)
-        .post('/api/auth/login')
-        .send({ username: 'sec_brute', password: `intento-fallido-${i}` });
+      const res = await graphqlLogin(request(app), 'sec_brute', `intento-fallido-${i}`);
 
-      if (res.status !== 401) {
+      if (codigoDeError(res) === 'TOO_MANY_REQUESTS') {
         bloqueado = true;
-        statusBloqueo = res.status;
+        codigoBloqueo = codigoDeError(res);
         break;
       }
     }
@@ -52,22 +73,21 @@ describe('Seguridad · Fuerza bruta', () => {
     assert.ok(
       bloqueado,
       `La API aceptó ${INTENTOS} intentos de login fallidos seguidos sin bloquear ni limitar nada ` +
-        '(fuerza bruta ilimitada). Aplicá rate limiting con express-rate-limit sobre /api/auth/login.'
+        '(fuerza bruta ilimitada). Aplicá rate limiting sobre el login de GraphQL.'
     );
     assert.ok(
-      statusBloqueo === 429 || statusBloqueo === 403 || statusBloqueo === 423,
-      `El bloqueo respondió ${statusBloqueo}; se espera 429 (Too Many Requests), 403 o 423 (Locked).`
+      codigoBloqueo === 'TOO_MANY_REQUESTS',
+      `El bloqueo respondió ${codigoBloqueo}; se espera TOO_MANY_REQUESTS.`
     );
   });
 
-  test('el login correcto sigue funcionando después de un bloqueo', async () => {
-    const res = await request(app)
-      .post('/api/auth/login')
-      .send({ username: 'sec_brute', password: 'Sec_Clave_2024!' });
+  test('el login correcto sigue bloqueado después de un bloqueo (rate limiting no distingue)', async () => {
+    const res = await graphqlLogin(request(app), 'sec_brute', 'Sec_Clave_2024!');
 
-    assert.ok(
-      res.status === 200 || res.status === 429 || res.status === 403 || res.status === 423,
-      `El login con contraseña correcta respondió ${res.status}.`
+    assert.equal(
+      codigoDeError(res),
+      'TOO_MANY_REQUESTS',
+      'El login con contraseña correcta no está bloqueado después del rate limiting: el límite debería aplicarse sin importar la contraseña.'
     );
   });
 });
