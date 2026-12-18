@@ -3,7 +3,7 @@
 > Único lugar para saber en qué fase está el trabajo y qué sigue.
 > Si una tarea no está en `specs/NNN-nombre/spec.md`, no se implementa.
 >
-> Entrega: **21/12/2026** · Herramienta SDD: **Spec-Kit** · Última actualización: 17/12/2026
+> Entrega: **21/12/2026** · Herramienta SDD: **Spec-Kit** · Última actualización: 18/12/2026
 
 ## Cómo trabaja el equipo
 
@@ -49,7 +49,7 @@ El 16/12 Ignacio tomó la 021 y la corrección de la 022.
 | 2 · Funcionalidades | 10–15/12 | Specs 002–010 | ✅ 002 a 010 mergeadas |
 | 3 · Seguridad GraphQL | 14–17/12 | Fallas 25–32 (specs 011–018) + batería TP4 migrada | ✅ 8 de 8 mergeadas (#22–#27, #31, #45, #48, #51); batería TP4 migrada |
 | 4 · Front | 15–18/12 | `graphql.js`, `barra.html`, admin, E2E Playwright | ✅ 019 a 023 mergeadas (corrección de la 022 en #54; 021 en #55 spec y #56 implementación) |
-| 5 · Cierre | 18–21/12 | Documentación, bitácora, sesiones, video, `dev` → `main` | 🚧 Video, bitácora, README, reflexiones 25–32, `REST-VS-GRAPHQL.md` y 3.ª sesión listos (PR desde `docs/cierre`); falta el PR final `dev` → `main` |
+| 5 · Cierre | 18–21/12 | Documentación, bitácora, sesiones, video, `dev` → `main` | 🚧 Video, bitácora, README, reflexiones 25–32, `REST-VS-GRAPHQL.md` y 3.ª sesión mergeados (#58); falta el PR final `dev` → `main` |
 
 ## Fase 0 — Infraestructura
 
@@ -96,7 +96,7 @@ Al cerrar la fase: migrar `tests/{productos,pedidos,auth,reportes}.test.ts` a `/
 | 012-alias-rate | 26 | [Límite de alias](specs/012-alias-rate/spec.md) + rate limit por intento de login | ✅ Mergeada (#31) | Ramiro |
 | 013-profundidad | 27 | Profundidad máxima 6 | ✅ Mergeada | Ignacio |
 | 014-costo | 28 | Límite de costo + `limit` máximo | ✅ Mergeada (#45 spec, #48 implementación) | Emmanuel |
-| 015-batching | 29 | Batching deshabilitado (o máx. 5) | ✅ Mergeada; CA-2 (era `test.todo`) completado en PR desde `feature/015-ca2-batching` | Ignacio |
+| 015-batching | 29 | Batching deshabilitado (o máx. 5) | ✅ Mergeada; CA-2 (era `test.todo`) completado y mergeado (#57) | Ignacio |
 | 016-auth-campo | 30 | Rol controlado en `Mesa.pedidos` y campos sensibles | ✅ Mergeada (#51) | Juan |
 | 017-sugerencias | 31 | Sin "Did you mean" en producción | ✅ Mergeada | Ignacio |
 | 018-tamano | 32 | Body máximo 100 KB | ✅ Mergeada | Ignacio |
@@ -117,12 +117,13 @@ Además: migrar `tests/seguridad*.test.ts` a GraphQL y ampliar `scripts/check-se
 
 | Entregable | Archivo | Estado |
 |---|---|---|
-| README (levantar, tests por nivel, esquema, ejemplos, SDD, video) | `README.md` | ✅ Mergeado (#50); actualizado con la 021 en `docs/cierre` |
-| Reflexión por falla 25–32 | `SEGURIDAD-GRAPHQL.md` | ✅ 8 de 8 (la 28 en `docs/cierre`) |
-| Ganancias y pérdidas de la migración | `REST-VS-GRAPHQL.md` | ✅ Mediciones REST (07/12) y GraphQL (16/12) con DevTools y temas (caché HTTP, códigos de estado, subida de archivos) en `docs/cierre` |
+| README (levantar, tests por nivel, esquema, ejemplos, SDD, video) | `README.md` | ✅ Mergeado (#50); actualizado con la 021 y el modo de Docker (#58) |
+| Reflexión por falla 25–32 | `SEGURIDAD-GRAPHQL.md` | ✅ 8 de 8 (la 28 en #58) |
+| Ganancias y pérdidas de la migración | `REST-VS-GRAPHQL.md` | ✅ Mediciones REST (07/12) y GraphQL (16/12) con DevTools y temas (caché HTTP, códigos de estado, subida de archivos), mergeado (#58) |
 | Bitácora (≥5 entradas, ≥2 sobre 25–32) — se completa durante todo el TP | `USO-DE-IA.md` | ✅ 25 entradas |
 | ≥3 sesiones exportadas (spec, TDD, seguridad) | `docs/sesiones/` | ✅ 3 de 3 (01 spec, 02 TDD y seguridad, 03 cierre: TDD y seguridad) |
 | Video 3–5 min | link en `README.md` | ✅ Grabado; link en el README |
+| Verificación final sobre `dev` (18/12) | — | ✅ `typecheck` sin errores, `codegen` sin cambios, `npm test` 181/181, `test:seguridad` 97/97, `check:security` 58/58, `test:e2e` 29/29, `test:e2e:menu-mesa` 4/4; `docker compose up -d --build` con `app` y `db` *healthy* y `GET /api/salud` 200. ⚠️ `022 CA-3` (`e2e/entorno.spec.ts`) falló 1 vez en una corrida completa y después pasó 10/10 seguidas y en 2 corridas completas: le da 5 s a `npx tsx`, poco con la máquina cargada. Si se quiere ampliar, primero `spec: 022 corregir CA-3` |
 | PR final `dev` → `main` | — | ⬜ |
 
 ## Brechas de dominio detectadas (se resuelven en su spec)
